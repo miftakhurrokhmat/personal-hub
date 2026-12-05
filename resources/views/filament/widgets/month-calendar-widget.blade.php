@@ -1,43 +1,420 @@
 <x-filament-widgets::widget>
     <x-filament::section>
         <style>
-            .cal-wrap { width: 100%; font-family: inherit; }
-            .cal-nav-bar { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid #e5e7eb; }
-            .cal-legend-bar { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 12px; font-size: 12px; color: #4b5563; }
-            .cal-dot-mark { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
-            .cal-grid-table { width: 100%; border-collapse: collapse; table-layout: fixed; border: 1px solid #d1d5db; background: #ffffff; }
-            .cal-head-cell { background-color: #f3f4f6; color: #374151; font-size: 13px; font-weight: 700; text-align: center; padding: 8px 4px; border: 1px solid #d1d5db; width: 14.285%; }
-            .cal-day-cell { height: 110px; vertical-align: top; border: 1px solid #d1d5db; padding: 6px; background-color: #ffffff; }
-            .cal-day-cell:hover { background-color: #f9fafb; }
-            .cal-other-month { background-color: #f9fafb; opacity: 0.45; }
-            .cal-today-cell { background-color: #fffbeb !important; }
-            .cal-num { font-size: 12px; font-weight: 700; color: #1f2937; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-bottom: 4px; }
-            .cal-num-active { background-color: #f59e0b; color: #ffffff !important; border-radius: 9999px; }
-            .cal-items-container { display: flex; flex-direction: column; gap: 4px; max-height: 80px; overflow-y: auto; }
-            .cal-event-pill { display: block; padding: 2px 6px; font-size: 11px; line-height: 1.3; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; text-align: left; }
-            .cal-cat-work { background-color: #dbeafe; color: #1e40af; border-left: 3px solid #2563eb; }
-            .cal-cat-village { background-color: #d1fae5; color: #065f46; border-left: 3px solid #059669; }
-            .cal-cat-family { background-color: #fef3c7; color: #92400e; border-left: 3px solid #d97706; }
-            .cal-cat-personal { background-color: #f3f4f6; color: #374151; border-left: 3px solid #6b7280; }
+            .cal-wrap {
+                width: 100%;
+                font-family: inherit;
+            }
+
+            .cal-nav-bar {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: space-between;
+                align-items: center;
+                gap: 10px;
+                padding-bottom: 12px;
+                margin-bottom: 12px;
+                border-bottom: 1px solid #e5e7eb;
+            }
+
+            .cal-legend-bar {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 14px;
+                margin-bottom: 12px;
+                font-size: 12px;
+                color: #4b5563;
+            }
+
+            .cal-dot-mark {
+                display: inline-block;
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                margin-right: 4px;
+            }
+
+            .cal-grid-table {
+                width: 100%;
+                border-collapse: collapse;
+                table-layout: fixed;
+                border: 1px solid #d1d5db;
+                background: #ffffff;
+            }
+
+            .cal-head-cell {
+                background-color: #f3f4f6;
+                color: #374151;
+                font-size: 13px;
+                font-weight: 700;
+                text-align: center;
+                padding: 8px 4px;
+                border: 1px solid #d1d5db;
+                width: 14.285%;
+            }
+
+            .cal-day-cell {
+                height: 110px;
+                vertical-align: top;
+                border: 1px solid #d1d5db;
+                padding: 6px;
+                background-color: #ffffff;
+            }
+
+            .cal-day-cell:hover {
+                background-color: #f9fafb;
+            }
+
+            .cal-other-month {
+                background-color: #f9fafb;
+                opacity: 0.45;
+            }
+
+            .cal-today-cell {
+                background-color: #fffbeb !important;
+            }
+
+            .cal-num {
+                font-size: 12px;
+                font-weight: 700;
+                color: #1f2937;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 22px;
+                height: 22px;
+                margin-bottom: 4px;
+                cursor: pointer;
+                border-radius: 9999px;
+            }
+
+            .cal-num:hover {
+                background-color: #e5e7eb;
+            }
+
+            .cal-num-active {
+                background-color: #f59e0b !important;
+                color: #ffffff !important;
+                border-radius: 9999px;
+            }
+
+            .cal-items-container {
+                display: flex;
+                flex-direction: column;
+                gap: 4px;
+                max-height: 80px;
+                overflow-y: auto;
+            }
+
+            .cal-event-pill {
+                display: block;
+                padding: 2px 6px;
+                font-size: 11px;
+                line-height: 1.3;
+                border-radius: 4px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                cursor: pointer;
+                text-align: left;
+            }
+
+            .cal-cat-work {
+                background-color: #dbeafe;
+                color: #1e40af;
+                border-left: 3px solid #2563eb;
+            }
+
+            .cal-cat-village {
+                background-color: #d1fae5;
+                color: #065f46;
+                border-left: 3px solid #059669;
+            }
+
+            .cal-cat-family {
+                background-color: #fef3c7;
+                color: #92400e;
+                border-left: 3px solid #d97706;
+            }
+
+            .cal-cat-personal {
+                background-color: #f3f4f6;
+                color: #374151;
+                border-left: 3px solid #6b7280;
+            }
+
+            /* Dropdown Google Calendar Switcher */
+            .cal-view-dropdown {
+                position: relative;
+                display: inline-block;
+            }
+
+            .cal-view-btn {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                padding: 5px 12px;
+                font-size: 12px;
+                font-weight: 600;
+                color: #374151;
+                background: #ffffff;
+                border: 1px solid #d1d5db;
+                border-radius: 8px;
+                cursor: pointer;
+                box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+            }
+
+            .cal-view-btn:hover {
+                background: #f9fafb;
+            }
+
+            .cal-view-menu {
+                position: absolute;
+                right: 0;
+                top: 100%;
+                margin-top: 6px;
+                width: 165px;
+                background: #ffffff;
+                border: 1px solid #e5e7eb;
+                border-radius: 10px;
+                box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+                padding: 6px 0;
+                z-index: 50;
+            }
+
+            .cal-view-item {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                width: 100%;
+                padding: 8px 16px;
+                font-size: 13px;
+                color: #1f2937;
+                background: transparent;
+                border: none;
+                cursor: pointer;
+                text-align: left;
+            }
+
+            .cal-view-item:hover {
+                background: #f3f4f6;
+            }
+
+            .cal-view-item.active {
+                background: #fef3c7;
+                color: #b45309;
+                font-weight: 700;
+            }
+
+            .cal-shortcut {
+                font-size: 11px;
+                color: #6b7280;
+                font-family: monospace;
+            }
+
+            /* Week & Day View */
+            .cal-hour-col {
+                width: 64px;
+                background: #f9fafb;
+                color: #6b7280;
+                font-size: 11px;
+                font-family: monospace;
+                text-align: right;
+                padding: 6px 8px;
+                border: 1px solid #d1d5db;
+                vertical-align: top;
+            }
+
+            .cal-week-slot {
+                height: 48px;
+                vertical-align: top;
+                border: 1px solid #e5e7eb;
+                padding: 3px;
+                background: #ffffff;
+            }
+
+            .cal-day-table {
+                width: 100%;
+                border-collapse: collapse;
+                border: 1px solid #d1d5db;
+                background: #ffffff;
+            }
+
+            .cal-day-slot {
+                min-height: 46px;
+                vertical-align: top;
+                border: 1px solid #e5e7eb;
+                padding: 6px 10px;
+                background: #ffffff;
+            }
+
+            .cal-day-card {
+                padding: 6px 10px;
+                border-radius: 6px;
+                margin-bottom: 6px;
+                font-size: 12px;
+            }
+
+            /* Year View (12 Mini Calendars) */
+            .cal-year-grid {
+                display: grid;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 14px;
+            }
+
+            @media (max-width: 1024px) {
+                .cal-year-grid {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                }
+            }
+
+            @media (max-width: 640px) {
+                .cal-year-grid {
+                    grid-template-columns: 1fr;
+                }
+            }
+
+            .cal-mini-card {
+                border: 1px solid #e5e7eb;
+                border-radius: 8px;
+                padding: 10px;
+                background: #ffffff;
+            }
+
+            .cal-mini-title {
+                text-align: center;
+                font-size: 13px;
+                font-weight: 700;
+                color: #111827;
+                margin-bottom: 6px;
+            }
+
+            .cal-mini-grid {
+                display: grid;
+                grid-template-columns: repeat(7, 1fr);
+                gap: 2px;
+                text-align: center;
+            }
+
+            .cal-mini-head {
+                font-size: 10px;
+                font-weight: 700;
+                color: #6b7280;
+                padding-bottom: 3px;
+            }
+
+            .cal-mini-day {
+                position: relative;
+                height: 26px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                font-size: 11px;
+                border-radius: 6px;
+                border: none;
+                background: transparent;
+                cursor: pointer;
+                color: #1f2937;
+            }
+
+            .cal-mini-day:hover {
+                background: #f3f4f6;
+            }
+
+            .cal-mini-day.muted {
+                color: #d1d5db;
+            }
+
+            .cal-mini-day.today {
+                background: #f59e0b;
+                color: #ffffff;
+                font-weight: 700;
+            }
+
+            .cal-mini-dot {
+                width: 4px;
+                height: 4px;
+                border-radius: 50%;
+                background: #2563eb;
+                margin-top: 1px;
+            }
+
+            .cal-mini-day.today .cal-mini-dot {
+                background: #ffffff;
+            }
         </style>
 
-        <div class="cal-wrap">
-            {{-- Toolbar Navigasi Bulan --}}
+        @php
+        $modeOptions = [
+        'day' => ['Hari', 'D'],
+        'week' => ['Minggu', 'W'],
+        'month' => ['Bulan', 'M'],
+        'year' => ['Tahun', 'Y'],
+        ];
+        @endphp
+
+        <div
+            class="cal-wrap"
+            x-data="{
+                openViewMenu: false,
+                handleShortcut(e) {
+                    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || e.target.isContentEditable) return;
+                    if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+                    const key = e.key.toLowerCase();
+                    if (key === 'd') $wire.setViewMode('day');
+                    if (key === 'w') $wire.setViewMode('week');
+                    if (key === 'm') $wire.setViewMode('month');
+                    if (key === 'y') $wire.setViewMode('year');
+                    if (key === 't') $wire.goToToday();
+                }
+            }"
+            @keydown.window="handleShortcut($event)">
+            {{-- Toolbar Navigasi & Switcher Mode --}}
             <div class="cal-nav-bar">
-                <div style="display: flex; align-items: center; gap: 8px;">
+                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                     <span style="font-size: 20px;">🗓️</span>
                     <strong style="font-size: 17px; color: #111827;">Agenda & Kalender Kegiatan</strong>
                     <span style="background: #fef3c7; color: #b45309; padding: 3px 10px; border-radius: 6px; font-weight: 700; font-size: 13px; border: 1px solid #fde68a;">
-                        {{ $monthTitle }}
+                        {{ $periodTitle }}
                     </span>
                 </div>
 
-                <div style="display: flex; gap: 6px;">
-                    <x-filament::button wire:click="prevMonth" size="xs" color="gray" icon="heroicon-m-chevron-left" />
-                    <x-filament::button wire:click="goToToday" size="xs" color="gray">
-                        Hari Ini
-                    </x-filament::button>
-                    <x-filament::button wire:click="nextMonth" size="xs" color="gray" icon="heroicon-m-chevron-right" />
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <div style="display: flex; gap: 6px;">
+                        <x-filament::button wire:click="prevPeriod" size="xs" color="gray" icon="heroicon-m-chevron-left" />
+                        <x-filament::button wire:click="goToToday" size="xs" color="gray">
+                            Hari Ini
+                        </x-filament::button>
+                        <x-filament::button wire:click="nextPeriod" size="xs" color="gray" icon="heroicon-m-chevron-right" />
+                    </div>
+
+                    {{-- Dropdown Switcher: Hari (D) / Minggu (W) / Bulan (M) / Tahun (Y) --}}
+                    <div class="cal-view-dropdown">
+                        <button type="button" class="cal-view-btn" @click="openViewMenu = !openViewMenu">
+                            <span>{{ $modeOptions[$viewMode][0] }}</span>
+                            <span style="font-size: 10px; color: #6b7280;">▼</span>
+                        </button>
+
+                        <div
+                            class="cal-view-menu"
+                            x-show="openViewMenu"
+                            @click.outside="openViewMenu = false"
+                            x-transition
+                            style="display: none;">
+                            @foreach ($modeOptions as $key => [$label, $shortcut])
+                            <button
+                                type="button"
+                                wire:click="setViewMode('{{ $key }}')"
+                                @click="openViewMenu = false"
+                                class="cal-view-item {{ $viewMode === $key ? 'active' : '' }}">
+                                <span>{{ $label }}</span>
+                                <span class="cal-shortcut">{{ $shortcut }}</span>
+                            </button>
+                            @endforeach
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -49,7 +426,10 @@
                 <span><span class="cal-dot-mark" style="background:#6b7280;"></span> ☕ Waktu Pribadi</span>
             </div>
 
-            {{-- Grid Kalender --}}
+            {{-- ========================================================= --}}
+            {{-- 1. TAMPILAN BULAN (MONTH)                                 --}}
+            {{-- ========================================================= --}}
+            @if ($viewMode === 'month')
             <table class="cal-grid-table">
                 <thead>
                     <tr>
@@ -63,50 +443,203 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach ($weeks as $weekIndex => $weekDays)
-                        <tr>
-                            @foreach ($weekDays as $dayIndex => $dayData)
-                                @php
-                                    $cellCss = 'cal-day-cell';
-                                    if (! $dayData['isCurrentMonth']) {
-                                        $cellCss .= ' cal-other-month';
-                                    }
-                                    if ($dayData['isToday']) {
-                                        $cellCss .= ' cal-today-cell';
-                                    }
-                                @endphp
-                                <td class="{{ $cellCss }}">
-                                    <div class="cal-num {{ $dayData['isToday'] ? 'cal-num-active' : '' }}">
-                                        {{ $dayData['dayNumber'] }}
-                                    </div>
+                    @foreach ($weeks as $weekDays)
+                    <tr>
+                        @foreach ($weekDays as $dayData)
+                        @php
+                        $cellCss = 'cal-day-cell';
+                        if (! $dayData['isCurrentMonth']) {
+                        $cellCss .= ' cal-other-month';
+                        }
+                        if ($dayData['isToday']) {
+                        $cellCss .= ' cal-today-cell';
+                        }
+                        @endphp
+                        <td class="{{ $cellCss }}">
+                            <div
+                                wire:click="openDay('{{ $dayData['date'] }}')"
+                                title="Lihat jadwal harian {{ $dayData['date'] }}"
+                                class="cal-num {{ $dayData['isToday'] ? 'cal-num-active' : '' }}">
+                                {{ $dayData['dayNumber'] }}
+                            </div>
 
-                                    <div class="cal-items-container">
-                                        @foreach ($dayData['schedules'] as $item)
-                                            @php
-                                                $cat = $item->category ?? 'pribadi';
-                                                $pillStyle = match($cat) {
-                                                    'pekerjaan' => 'cal-cat-work',
-                                                    'desa' => 'cal-cat-village',
-                                                    'keluarga' => 'cal-cat-family',
-                                                    default => 'cal-cat-personal',
-                                                };
-                                                $startFormatted = \Carbon\Carbon::parse($item->start_time)->format('H:i');
-                                                $tip = "• Agenda: {$item->title}\n• Waktu: {$startFormatted} WIB ({$item->duration_hours} Jam)\n• Kategori: " . ucfirst($item->category);
-                                                if (!empty($item->location_name)) {
-                                                    $tip .= "\n• Lokasi: {$item->location_name}";
-                                                }
-                                            @endphp
-                                            <div class="cal-event-pill {{ $pillStyle }}" title="{{ $tip }}">
-                                                <strong>{{ $startFormatted }}</strong> {{ $item->title }}
-                                            </div>
-                                        @endforeach
-                                    </div>
-                                </td>
-                            @endforeach
-                        </tr>
+                            <div class="cal-items-container">
+                                @foreach ($dayData['schedules'] as $item)
+                                @php
+                                $cat = $item->category ?? 'pribadi';
+                                $pillStyle = match($cat) {
+                                'pekerjaan' => 'cal-cat-work',
+                                'desa' => 'cal-cat-village',
+                                'keluarga' => 'cal-cat-family',
+                                default => 'cal-cat-personal',
+                                };
+                                $startFormatted = \Carbon\Carbon::parse($item->start_time)->format('H:i');
+                                $tip = "• Agenda: {$item->title}\n• Waktu: {$startFormatted} WIB ({$item->duration_hours} Jam)\n• Kategori: " . ucfirst($cat);
+                                if (!empty($item->location_name)) {
+                                $tip .= "\n• Lokasi: {$item->location_name}";
+                                }
+                                @endphp
+                                <div class="cal-event-pill {{ $pillStyle }}" title="{{ $tip }}">
+                                    <strong>{{ $startFormatted }}</strong> {{ $item->title }}
+                                </div>
+                                @endforeach
+                            </div>
+                        </td>
+                        @endforeach
+                    </tr>
                     @endforeach
                 </tbody>
             </table>
+
+            {{-- ========================================================= --}}
+            {{-- 2. TAMPILAN MINGGU (WEEK)                                 --}}
+            {{-- ========================================================= --}}
+            @elseif ($viewMode === 'week')
+            <table class="cal-grid-table">
+                <thead>
+                    <tr>
+                        <th class="cal-head-cell" style="width: 64px;">Jam</th>
+                        @foreach ($weekDays as $wDay)
+                        <th
+                            wire:click="openDay('{{ $wDay['date'] }}')"
+                            class="cal-head-cell"
+                            style="cursor: pointer; {{ $wDay['isToday'] ? 'background-color: #fef3c7; color: #b45309;' : ($wDay['isSunday'] ? 'color: #dc2626;' : '') }}">
+                            <div style="font-size: 11px; font-weight: 500;">{{ $wDay['dayName'] }}</div>
+                            <div style="font-size: 15px; font-weight: 700;">{{ $wDay['dayNumber'] }}</div>
+                        </th>
+                        @endforeach
+                    </tr>
+                </thead>
+                <tbody>
+                    @for ($hour = 6; $hour <= 22; $hour++)
+                        @php $hourStr=str_pad($hour, 2, '0' , STR_PAD_LEFT); @endphp
+                        <tr>
+                        <td class="cal-hour-col">{{ $hourStr }}:00</td>
+                        @foreach ($weekDays as $wDay)
+                        @php
+                        $slotItems = $wDay['schedules']->filter(
+                        fn ($s) => (int) \Carbon\Carbon::parse($s->start_time)->format('H') === $hour
+                        );
+                        @endphp
+                        <td class="cal-week-slot {{ $wDay['isToday'] ? 'cal-today-cell' : '' }}">
+                            @foreach ($slotItems as $item)
+                            @php
+                            $cat = $item->category ?? 'pribadi';
+                            $pillStyle = match($cat) {
+                            'pekerjaan' => 'cal-cat-work',
+                            'desa' => 'cal-cat-village',
+                            'keluarga' => 'cal-cat-family',
+                            default => 'cal-cat-personal',
+                            };
+                            $startFormatted = \Carbon\Carbon::parse($item->start_time)->format('H:i');
+                            $tip = "• Agenda: {$item->title}\n• Waktu: {$startFormatted} WIB ({$item->duration_hours} Jam)";
+                            if (!empty($item->location_name)) {
+                            $tip .= "\n• Lokasi: {$item->location_name}";
+                            }
+                            @endphp
+                            <div class="cal-event-pill {{ $pillStyle }}" style="margin-bottom: 3px;" title="{{ $tip }}">
+                                <strong>{{ $startFormatted }}</strong> {{ $item->title }}
+                            </div>
+                            @endforeach
+                        </td>
+                        @endforeach
+                        </tr>
+                        @endfor
+                </tbody>
+            </table>
+
+            {{-- ========================================================= --}}
+            {{-- 3. TAMPILAN HARI (DAY)                                    --}}
+            {{-- ========================================================= --}}
+            @elseif ($viewMode === 'day')
+            <table class="cal-day-table">
+                <thead>
+                    <tr>
+                        <th class="cal-head-cell" style="width: 72px;">Jam</th>
+                        <th class="cal-head-cell" style="width: auto; text-align: left; padding-left: 12px;">
+                            Agenda Tanggal {{ $dayDate->translatedFormat('d F Y') }} ({{ $daySchedules->count() }} Kegiatan)
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for ($hour = 5; $hour <= 23; $hour++)
+                        @php
+                        $hourKey=str_pad($hour, 2, '0' , STR_PAD_LEFT);
+                        $slotItems=$schedulesByHour->get($hourKey, collect());
+                        @endphp
+                        <tr>
+                            <td class="cal-hour-col">{{ $hourKey }}:00</td>
+                            <td class="cal-day-slot">
+                                @foreach ($slotItems as $item)
+                                @php
+                                $cat = $item->category ?? 'pribadi';
+                                $pillStyle = match($cat) {
+                                'pekerjaan' => 'cal-cat-work',
+                                'desa' => 'cal-cat-village',
+                                'keluarga' => 'cal-cat-family',
+                                default => 'cal-cat-personal',
+                                };
+                                $startFormatted = \Carbon\Carbon::parse($item->start_time)->format('H:i');
+                                @endphp
+                                <div class="cal-day-card {{ $pillStyle }}">
+                                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                                        <strong>{{ $item->title }}</strong>
+                                        <span style="font-family: monospace; font-size: 11px;">
+                                            {{ $startFormatted }} WIB ({{ $item->duration_hours }} Jam)
+                                        </span>
+                                    </div>
+                                    @if (!empty($item->location_name))
+                                    <div style="font-size: 11px; margin-top: 2px; opacity: 0.85;">
+                                        📍 {{ $item->location_name }}
+                                    </div>
+                                    @endif
+                                </div>
+                                @endforeach
+                            </td>
+                        </tr>
+                        @endfor
+                </tbody>
+            </table>
+
+            {{-- ========================================================= --}}
+            {{-- 4. TAMPILAN TAHUN (YEAR - 12 MINI KALENDER)               --}}
+            {{-- ========================================================= --}}
+            @elseif ($viewMode === 'year')
+            <div class="cal-year-grid">
+                @foreach ($yearMonths as $mBlock)
+                <div class="cal-mini-card">
+                    <div class="cal-mini-title">{{ $mBlock['monthName'] }}</div>
+                    <div class="cal-mini-grid">
+                        <span class="cal-mini-head">S</span>
+                        <span class="cal-mini-head">S</span>
+                        <span class="cal-mini-head">R</span>
+                        <span class="cal-mini-head">K</span>
+                        <span class="cal-mini-head">J</span>
+                        <span class="cal-mini-head">S</span>
+                        <span class="cal-mini-head" style="color: #dc2626;">M</span>
+
+                        @foreach ($mBlock['cells'] as $miniCell)
+                        @php
+                        $miniClass = 'cal-mini-day';
+                        if (! $miniCell['isCurrentMonth']) $miniClass .= ' muted';
+                        if ($miniCell['isToday']) $miniClass .= ' today';
+                        @endphp
+                        <button
+                            type="button"
+                            wire:click="openDay('{{ $miniCell['date'] }}')"
+                            title="{{ $miniCell['date'] }} ({{ $miniCell['schedules']->count() }} agenda)"
+                            class="{{ $miniClass }}">
+                            <span>{{ $miniCell['dayNumber'] }}</span>
+                            @if ($miniCell['schedules']->isNotEmpty())
+                            <span class="cal-mini-dot"></span>
+                            @endif
+                        </button>
+                        @endforeach
+                    </div>
+                </div>
+                @endforeach
+            </div>
+            @endif
         </div>
     </x-filament::section>
 </x-filament-widgets::widget>

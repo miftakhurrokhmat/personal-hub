@@ -8,7 +8,10 @@
 
     @if (! $statement)
     <div class="rounded-xl border border-gray-200 bg-white p-12 text-center shadow-sm dark:border-white/10 dark:bg-gray-900">
-        <x-heroicon-o-building-library class="mx-auto h-12 w-12 text-gray-400" />
+        <x-filament::icon
+            icon="heroicon-o-building-library"
+            class="mx-auto text-gray-400"
+            style="width: 48px; height: 48px;" />
         <h3 class="mt-3 text-base font-semibold text-gray-950 dark:text-white">
             Pilih Rekening & Periode
         </h3>
