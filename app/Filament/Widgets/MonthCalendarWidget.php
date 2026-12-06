@@ -84,10 +84,6 @@ class MonthCalendarWidget extends Widget
         $this->currentMonth = $now->format('Y-m');
     }
 
-    /**
-     * Ambil jadwal yang bersinggungan dengan rentang tanggal $start s.d.$end
-     * (mendukung event 1 hari maupun multi-hari yang punya end_time).
-     */
     protected function fetchOverlappingSchedules(Carbon $start, Carbon $end): Collection
     {
         $rangeStart = $start->copy()->startOfDay();
@@ -100,9 +96,6 @@ class MonthCalendarWidget extends Widget
             ->get();
     }
 
-    /**
-     * Hitung posisi kolom (1..7) dan rentang hari (span) untuk event multi-hari dalam 1 minggu (Senin-Minggu).
-     */
     protected function buildWeekMultiDayBars(Collection $schedules, Carbon $weekStart, Carbon $weekEnd): array
     {
         $bars = [];
@@ -111,12 +104,10 @@ class MonthCalendarWidget extends Widget
             $evStart = Carbon::parse($item->start_time);
             $evEnd = $item->end_time ? Carbon::parse($item->end_time) : $evStart->copy();
 
-            // Hanya jadikan spanning bar jika melintasi lebih dari 1 hari kalender
             if ($evStart->isSameDay($evEnd)) {
                 continue;
             }
 
-            // Cek irisan dengan minggu ini
             if ($evEnd->lt($weekStart->copy()->startOfDay()) || $evStart->gt($weekEnd->copy()->endOfDay())) {
                 continue;
             }
@@ -129,13 +120,14 @@ class MonthCalendarWidget extends Widget
                 ? $weekEnd->copy()->startOfDay()
                 : $evEnd->copy()->startOfDay();
 
-            $startCol = (int)$weekStart->copy()->startOfDay()->diffInDays($clampedStart) + 1; // 1..7$spanCols = (int) $clampedStart->diffInDays($clampedEnd) + 1; // 1..7
+            $startCol = (int) $weekStart->copy()->startOfDay()->diffInDays($clampedStart) + 1;
+            $spanCols = (int) $clampedStart->diffInDays($clampedEnd) + 1;
 
             $bars[] = [
-                'schedule'      => $item,
-                'startCol'      => $startCol,
-                'spanCols'      => $spanCols,
-                'continuesLeft' => $evStart->copy()->startOfDay()->lt($weekStart->copy()->startOfDay()),
+                'schedule'       => $item,
+                'startCol'       => $startCol,
+                'spanCols'       => $spanCols,
+                'continuesLeft'  => $evStart->copy()->startOfDay()->lt($weekStart->copy()->startOfDay()),
                 'continuesRight' => $evEnd->copy()->startOfDay()->gt($weekEnd->copy()->startOfDay()),
             ];
         }
@@ -193,7 +185,6 @@ class MonthCalendarWidget extends Widget
                 $d = $startWeek->copy()->addDays($i);
                 $dateStr = $d->format('Y-m-d');
 
-                // Ambil event harian (1 hari) pada tanggal tersebut
                 $singleEvents = $schedules->filter(function ($item) use ($dateStr) {
                     $s = Carbon::parse($item->start_time);
                     $e = $item->end_time ? Carbon::parse($item->end_time) : $s;
@@ -225,7 +216,6 @@ class MonthCalendarWidget extends Widget
 
             $schedules = $this->fetchOverlappingSchedules($startYear, $endYear);
 
-            // Tandai semua tanggal dari start_time s.d. end_time agar titik biru muncul di seluruh rentang hari
             $activeDates = [];
             foreach ($schedules as $item) {
                 $cursor = Carbon::parse($item->start_time)->startOfDay();
@@ -293,7 +283,6 @@ class MonthCalendarWidget extends Widget
                 $dayCursor = $weekStart->copy()->addDays($d);
                 $currentDateStr = $dayCursor->format('Y-m-d');
 
-                // Ambil event harian (1 hari) saja untuk daftar pill di dalam sel tanggal
                 $daySchedules = $schedules->filter(function ($item) use ($currentDateStr) {
                     $s = Carbon::parse($item->start_time);
                     $e = $item->end_time ? Carbon::parse($item->end_time) : $s;
