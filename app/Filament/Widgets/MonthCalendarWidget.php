@@ -22,12 +22,14 @@ class MonthCalendarWidget extends Widget
         $now = Carbon::now();
         $this->currentDate = $now->format('Y-m-d');
         $this->currentMonth = $now->format('Y-m');
+        $this->emitPeriodUpdated();
     }
 
     public function setViewMode(string $mode): void
     {
         if (in_array($mode, ['day', 'week', 'month', 'year'], true)) {
             $this->viewMode = $mode;
+            $this->emitPeriodUpdated();
         }
     }
 
@@ -37,6 +39,7 @@ class MonthCalendarWidget extends Widget
         $this->currentDate = $parsed->format('Y-m-d');
         $this->currentMonth = $parsed->format('Y-m');
         $this->viewMode = 'day';
+        $this->emitPeriodUpdated();
     }
 
     public function prevPeriod(): void
@@ -51,6 +54,7 @@ class MonthCalendarWidget extends Widget
 
         $this->currentDate = $date->format('Y-m-d');
         $this->currentMonth = $date->format('Y-m');
+        $this->emitPeriodUpdated();
     }
 
     public function nextPeriod(): void
@@ -65,6 +69,7 @@ class MonthCalendarWidget extends Widget
 
         $this->currentDate = $date->format('Y-m-d');
         $this->currentMonth = $date->format('Y-m');
+        $this->emitPeriodUpdated();
     }
 
     public function prevMonth(): void
@@ -82,6 +87,16 @@ class MonthCalendarWidget extends Widget
         $now = Carbon::now();
         $this->currentDate = $now->format('Y-m-d');
         $this->currentMonth = $now->format('Y-m');
+        $this->emitPeriodUpdated();
+    }
+
+    protected function emitPeriodUpdated(): void
+    {
+        $this->dispatch(
+            'calendar-period-updated',
+            viewMode: $this->viewMode,
+            currentDate: $this->currentDate,
+        );
     }
 
     protected function fetchOverlappingSchedules(Carbon $start, Carbon $end): Collection
