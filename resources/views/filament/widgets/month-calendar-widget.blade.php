@@ -371,7 +371,7 @@
                 }
             }"
             @keydown.window="handleShortcut($event)">
-            {{-- Toolbar Navigasi & Switcher Mode --}}
+            {{-- Toolbar Navigasi & Switcher Mode: [Hari Ini] [<] (Dropdown) [>] --}}
             <div class="cal-nav-bar">
                 <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                     <span style="font-size: 20px;">🗓️</span>
@@ -381,16 +381,16 @@
                     </span>
                 </div>
 
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <div style="display: flex; gap: 6px;">
-                        <x-filament::button wire:click="prevPeriod" size="xs" color="gray" icon="heroicon-m-chevron-left" />
-                        <x-filament::button wire:click="goToToday" size="xs" color="gray">
-                            Hari Ini
-                        </x-filament::button>
-                        <x-filament::button wire:click="nextPeriod" size="xs" color="gray" icon="heroicon-m-chevron-right" />
-                    </div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    {{-- 1. Tombol Hari Ini --}}
+                    <x-filament::button wire:click="goToToday" size="xs" color="gray" title="Kembali ke Hari Ini (T)">
+                        Hari Ini
+                    </x-filament::button>
 
-                    {{-- Dropdown Switcher: Hari (D) / Minggu (W) / Bulan (M) / Tahun (Y) --}}
+                    {{-- 2. Tombol Prev (<) --}}
+                    <x-filament::button wire:click="prevPeriod" size="xs" color="gray" icon="heroicon-m-chevron-left" title="Periode Sebelumnya" />
+
+                    {{-- 3. Dropdown Switcher: Hari (D) / Minggu (W) / Bulan (M) / Tahun (Y) --}}
                     <div class="cal-view-dropdown">
                         <button type="button" class="cal-view-btn" @click="openViewMenu = !openViewMenu">
                             <span>{{ $modeOptions[$viewMode][0] }}</span>
@@ -415,6 +415,9 @@
                             @endforeach
                         </div>
                     </div>
+
+                    {{-- 4. Tombol Next (>) --}}
+                    <x-filament::button wire:click="nextPeriod" size="xs" color="gray" icon="heroicon-m-chevron-right" title="Periode Berikutnya" />
                 </div>
             </div>
 
