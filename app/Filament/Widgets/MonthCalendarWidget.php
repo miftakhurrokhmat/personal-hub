@@ -5,6 +5,7 @@ namespace App\Filament\Widgets;
 use App\Models\Schedule;
 use Carbon\Carbon;
 use Filament\Widgets\Widget;
+use Illuminate\Support\Collection;
 
 class MonthCalendarWidget extends Widget
 {
@@ -66,7 +67,6 @@ class MonthCalendarWidget extends Widget
         $this->currentMonth = $date->format('Y-m');
     }
 
-    // Tetap dipertahankan agar kompatibel jika dipanggil dari Blade lama
     public function prevMonth(): void
     {
         $this->prevPeriod();
@@ -84,6 +84,65 @@ class MonthCalendarWidget extends Widget
         $this->currentMonth = $now->format('Y-m');
     }
 
+    /**
+     * Ambil jadwal yang bersinggungan dengan rentang tanggal $start s.d.$end
+     * (mendukung event 1 hari maupun multi-hari yang punya end_time).
+     */
+    protected function fetchOverlappingSchedules(Carbon $start, Carbon $end): Collection
+    {
+        $rangeStart = $start->copy()->startOfDay();
+        $rangeEnd = $end->copy()->endOfDay();
+
+        return Schedule::query()
+            ->where('start_time', '<=', $rangeEnd)
+            ->whereRaw('COALESCE(end_time, start_time) >= ?', [$rangeStart])
+            ->orderBy('start_time', 'asc')
+            ->get();
+    }
+
+    /**
+     * Hitung posisi kolom (1..7) dan rentang hari (span) untuk event multi-hari dalam 1 minggu (Senin-Minggu).
+     */
+    protected function buildWeekMultiDayBars(Collection $schedules, Carbon $weekStart, Carbon $weekEnd): array
+    {
+        $bars = [];
+
+        foreach ($schedules as $item) {
+            $evStart = Carbon::parse($item->start_time);
+            $evEnd = $item->end_time ? Carbon::parse($item->end_time) : $evStart->copy();
+
+            // Hanya jadikan spanning bar jika melintasi lebih dari 1 hari kalender
+            if ($evStart->isSameDay($evEnd)) {
+                continue;
+            }
+
+            // Cek irisan dengan minggu ini
+            if ($evEnd->lt($weekStart->copy()->startOfDay()) || $evStart->gt($weekEnd->copy()->endOfDay())) {
+                continue;
+            }
+
+            $clampedStart = $evStart->copy()->startOfDay()->lt($weekStart->copy()->startOfDay())
+                ? $weekStart->copy()->startOfDay()
+                : $evStart->copy()->startOfDay();
+
+            $clampedEnd = $evEnd->copy()->startOfDay()->gt($weekEnd->copy()->startOfDay())
+                ? $weekEnd->copy()->startOfDay()
+                : $evEnd->copy()->startOfDay();
+
+            $startCol = (int)$weekStart->copy()->startOfDay()->diffInDays($clampedStart) + 1; // 1..7$spanCols = (int) $clampedStart->diffInDays($clampedEnd) + 1; // 1..7
+
+            $bars[] = [
+                'schedule'      => $item,
+                'startCol'      => $startCol,
+                'spanCols'      => $spanCols,
+                'continuesLeft' => $evStart->copy()->startOfDay()->lt($weekStart->copy()->startOfDay()),
+                'continuesRight' => $evEnd->copy()->startOfDay()->gt($weekEnd->copy()->startOfDay()),
+            ];
+        }
+
+        return $bars;
+    }
+
     protected function getViewData(): array
     {
         $date = Carbon::parse($this->currentDate);
@@ -97,17 +156,27 @@ class MonthCalendarWidget extends Widget
 
         // 1. VIEW: HARI (DAY)
         if ($this->viewMode === 'day') {
-            $schedules = Schedule::query()
-                ->whereBetween('start_time', [$date->copy()->startOfDay(), $date->copy()->endOfDay()])
-                ->orderBy('start_time', 'asc')
-                ->get();
+            $schedules = $this->fetchOverlappingSchedules($date, $date);
+
+            $multiDaySchedules = $schedules->filter(function ($item) {
+                $s = Carbon::parse($item->start_time);
+                $e = $item->end_time ? Carbon::parse($item->end_time) : $s;
+                return ! $s->isSameDay($e);
+            });
+
+            $singleDaySchedules = $schedules->filter(function ($item) use ($date) {
+                $s = Carbon::parse($item->start_time);
+                $e = $item->end_time ? Carbon::parse($item->end_time) : $s;
+                return $s->isSameDay($e) && $s->isSameDay($date);
+            });
 
             return [
-                'periodTitle'     => $periodTitle,
-                'monthTitle'      => $periodTitle,
-                'dayDate'         => $date,
-                'daySchedules'    => $schedules,
-                'schedulesByHour' => $schedules->groupBy(fn($item) => Carbon::parse($item->start_time)->format('H')),
+                'periodTitle'       => $periodTitle,
+                'monthTitle'        => $periodTitle,
+                'dayDate'           => $date,
+                'daySchedules'      => $schedules,
+                'multiDaySchedules' => $multiDaySchedules,
+                'schedulesByHour'   => $singleDaySchedules->groupBy(fn($item) => Carbon::parse($item->start_time)->format('H')),
             ];
         }
 
@@ -116,15 +185,20 @@ class MonthCalendarWidget extends Widget
             $startWeek = $date->copy()->startOfWeek(Carbon::MONDAY);
             $endWeek = $date->copy()->endOfWeek(Carbon::SUNDAY);
 
-            $schedules = Schedule::query()
-                ->whereBetween('start_time', [$startWeek->copy()->startOfDay(), $endWeek->copy()->endOfDay()])
-                ->orderBy('start_time', 'asc')
-                ->get();
+            $schedules = $this->fetchOverlappingSchedules($startWeek, $endWeek);
+            $multiDayBars = $this->buildWeekMultiDayBars($schedules, $startWeek, $endWeek);
 
             $weekDays = [];
             for ($i = 0; $i < 7; $i++) {
                 $d = $startWeek->copy()->addDays($i);
                 $dateStr = $d->format('Y-m-d');
+
+                // Ambil event harian (1 hari) pada tanggal tersebut
+                $singleEvents = $schedules->filter(function ($item) use ($dateStr) {
+                    $s = Carbon::parse($item->start_time);
+                    $e = $item->end_time ? Carbon::parse($item->end_time) : $s;
+                    return $s->isSameDay($e) && $s->format('Y-m-d') === $dateStr;
+                });
 
                 $weekDays[] = [
                     'date'      => $dateStr,
@@ -132,14 +206,15 @@ class MonthCalendarWidget extends Widget
                     'dayNumber' => $d->day,
                     'isToday'   => $d->isToday(),
                     'isSunday'  => $d->isSunday(),
-                    'schedules' => $schedules->filter(fn($item) => Carbon::parse($item->start_time)->format('Y-m-d') === $dateStr),
+                    'schedules' => $singleEvents,
                 ];
             }
 
             return [
-                'periodTitle' => $periodTitle,
-                'monthTitle'  => $periodTitle,
-                'weekDays'    => $weekDays,
+                'periodTitle'  => $periodTitle,
+                'monthTitle'   => $periodTitle,
+                'weekDays'     => $weekDays,
+                'multiDayBars' => $multiDayBars,
             ];
         }
 
@@ -148,12 +223,19 @@ class MonthCalendarWidget extends Widget
             $startYear = $date->copy()->startOfYear();
             $endYear = $date->copy()->endOfYear();
 
-            $schedules = Schedule::query()
-                ->whereBetween('start_time', [$startYear->copy()->startOfDay(), $endYear->copy()->endOfDay()])
-                ->orderBy('start_time', 'asc')
-                ->get();
+            $schedules = $this->fetchOverlappingSchedules($startYear, $endYear);
 
-            $groupedByDate = $schedules->groupBy(fn($item) => Carbon::parse($item->start_time)->format('Y-m-d'));
+            // Tandai semua tanggal dari start_time s.d. end_time agar titik biru muncul di seluruh rentang hari
+            $activeDates = [];
+            foreach ($schedules as $item) {
+                $cursor = Carbon::parse($item->start_time)->startOfDay();
+                $last = ($item->end_time ? Carbon::parse($item->end_time) : $cursor->copy())->startOfDay();
+                while ($cursor->lte($last)) {
+                    $ds = $cursor->format('Y-m-d');
+                    $activeDates[$ds] = ($activeDates[$ds] ?? 0) + 1;
+                    $cursor->addDay();
+                }
+            }
 
             $yearMonths = [];
             for ($m = 1; $m <= 12; $m++) {
@@ -170,7 +252,7 @@ class MonthCalendarWidget extends Widget
                         'dayNumber'      => $cursor->day,
                         'isCurrentMonth' => $cursor->month === $m,
                         'isToday'        => $cursor->isToday(),
-                        'schedules'      => $groupedByDate->get($ds, collect()),
+                        'eventCount'     => $activeDates[$ds] ?? 0,
                     ];
                     $cursor->addDay();
                 }
@@ -195,38 +277,51 @@ class MonthCalendarWidget extends Widget
         $startGrid = $startOfMonth->copy()->startOfWeek(Carbon::MONDAY);
         $endGrid = $endOfMonth->copy()->endOfWeek(Carbon::SUNDAY);
 
-        $schedules = Schedule::query()
-            ->where('start_time', '>=', $startGrid->copy()->startOfDay())
-            ->where('start_time', '<=', $endGrid->copy()->endOfDay())
-            ->orderBy('start_time', 'asc')
-            ->get();
+        $schedules = $this->fetchOverlappingSchedules($startGrid, $endGrid);
 
-        $days = [];
+        $weeks = [];
         $cursor = $startGrid->copy();
 
         while ($cursor->lte($endGrid)) {
-            $currentDateStr = $cursor->format('Y-m-d');
+            $weekStart = $cursor->copy();
+            $weekEnd = $cursor->copy()->addDays(6);
 
-            $daySchedules = $schedules->filter(function ($item) use ($currentDateStr) {
-                return Carbon::parse($item->start_time)->format('Y-m-d') === $currentDateStr;
-            });
+            $multiDayBars = $this->buildWeekMultiDayBars($schedules, $weekStart, $weekEnd);
 
-            $days[] = [
-                'date'           => $currentDateStr,
-                'dayNumber'      => $cursor->day,
-                'isCurrentMonth' => $cursor->month === $date->month,
-                'isToday'        => $cursor->isToday(),
-                'isSunday'       => $cursor->isSunday(),
-                'schedules'      => $daySchedules,
+            $weekDays = [];
+            for ($d = 0; $d < 7; $d++) {
+                $dayCursor = $weekStart->copy()->addDays($d);
+                $currentDateStr = $dayCursor->format('Y-m-d');
+
+                // Ambil event harian (1 hari) saja untuk daftar pill di dalam sel tanggal
+                $daySchedules = $schedules->filter(function ($item) use ($currentDateStr) {
+                    $s = Carbon::parse($item->start_time);
+                    $e = $item->end_time ? Carbon::parse($item->end_time) : $s;
+                    return $s->isSameDay($e) && $s->format('Y-m-d') === $currentDateStr;
+                });
+
+                $weekDays[] = [
+                    'date'           => $currentDateStr,
+                    'dayNumber'      => $dayCursor->day,
+                    'isCurrentMonth' => $dayCursor->month === $date->month,
+                    'isToday'        => $dayCursor->isToday(),
+                    'isSunday'       => $dayCursor->isSunday(),
+                    'schedules'      => $daySchedules,
+                ];
+            }
+
+            $weeks[] = [
+                'days'         => $weekDays,
+                'multiDayBars' => $multiDayBars,
             ];
 
-            $cursor->addDay();
+            $cursor->addDays(7);
         }
 
         return [
             'periodTitle' => $periodTitle,
             'monthTitle'  => $periodTitle,
-            'weeks'       => array_chunk($days, 7),
+            'weeks'       => $weeks,
         ];
     }
 }

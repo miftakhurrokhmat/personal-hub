@@ -34,12 +34,17 @@
                 margin-right: 4px;
             }
 
-            .cal-grid-table {
-                width: 100%;
-                border-collapse: collapse;
-                table-layout: fixed;
-                border: 1px solid #d1d5db;
+            /* Month Grid Berbasis CSS Grid agar Bar Multi-Hari Membentang Lurus Ala Google Calendar */
+            .cal-month-box {
+                border-top: 1px solid #d1d5db;
+                border-left: 1px solid #d1d5db;
                 background: #ffffff;
+            }
+
+            .cal-month-header-row {
+                display: grid;
+                grid-template-columns: repeat(7, minmax(0, 1fr));
+                background-color: #f3f4f6;
             }
 
             .cal-head-cell {
@@ -49,29 +54,54 @@
                 font-weight: 700;
                 text-align: center;
                 padding: 8px 4px;
-                border: 1px solid #d1d5db;
-                width: 14.285%;
+                border-right: 1px solid #d1d5db;
+                border-bottom: 1px solid #d1d5db;
             }
 
-            .cal-day-cell {
-                height: 110px;
-                vertical-align: top;
-                border: 1px solid #d1d5db;
-                padding: 6px;
+            .cal-week-row {
+                position: relative;
+                min-height: 112px;
+            }
+
+            .cal-week-bg-grid {
+                position: absolute;
+                inset: 0;
+                display: grid;
+                grid-template-columns: repeat(7, minmax(0, 1fr));
+                z-index: 1;
+            }
+
+            .cal-bg-cell {
+                border-right: 1px solid #d1d5db;
+                border-bottom: 1px solid #d1d5db;
                 background-color: #ffffff;
             }
 
-            .cal-day-cell:hover {
+            .cal-bg-cell.other-month {
                 background-color: #f9fafb;
             }
 
-            .cal-other-month {
-                background-color: #f9fafb;
+            .cal-bg-cell.today {
+                background-color: #fffbeb;
+            }
+
+            .cal-week-fg {
+                position: relative;
+                z-index: 2;
+                padding-bottom: 6px;
+            }
+
+            .cal-date-num-row {
+                display: grid;
+                grid-template-columns: repeat(7, minmax(0, 1fr));
+            }
+
+            .cal-date-num-cell {
+                padding: 6px 6px 2px 6px;
+            }
+
+            .cal-date-num-cell.other-month {
                 opacity: 0.45;
-            }
-
-            .cal-today-cell {
-                background-color: #fffbeb !important;
             }
 
             .cal-num {
@@ -83,7 +113,6 @@
                 justify-content: center;
                 width: 22px;
                 height: 22px;
-                margin-bottom: 4px;
                 cursor: pointer;
                 border-radius: 9999px;
             }
@@ -95,15 +124,58 @@
             .cal-num-active {
                 background-color: #f59e0b !important;
                 color: #ffffff !important;
-                border-radius: 9999px;
             }
 
-            .cal-items-container {
+            /* Bar Membentang Multi-Hari (Spanning Bar Ala Google Calendar) */
+            .cal-span-grid {
+                display: grid;
+                grid-template-columns: repeat(7, minmax(0, 1fr));
+                row-gap: 3px;
+                margin-bottom: 3px;
+            }
+
+            .cal-span-bar {
+                display: flex;
+                align-items: center;
+                gap: 5px;
+                height: 22px;
+                padding: 0 8px;
+                margin: 0 3px;
+                font-size: 11px;
+                font-weight: 600;
+                border-radius: 5px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                cursor: pointer;
+            }
+
+            .cal-span-bar.cont-left {
+                margin-left: 0;
+                border-top-left-radius: 0;
+                border-bottom-left-radius: 0;
+            }
+
+            .cal-span-bar.cont-right {
+                margin-right: 0;
+                border-top-right-radius: 0;
+                border-bottom-right-radius: 0;
+            }
+
+            .cal-single-events-row {
+                display: grid;
+                grid-template-columns: repeat(7, minmax(0, 1fr));
+            }
+
+            .cal-single-cell {
+                padding: 0 5px;
                 display: flex;
                 flex-direction: column;
-                gap: 4px;
-                max-height: 80px;
-                overflow-y: auto;
+                gap: 3px;
+            }
+
+            .cal-single-cell.other-month {
+                opacity: 0.45;
             }
 
             .cal-event-pill {
@@ -119,6 +191,7 @@
                 text-align: left;
             }
 
+            /* Warna Kategori */
             .cal-cat-work {
                 background-color: #dbeafe;
                 color: #1e40af;
@@ -213,6 +286,15 @@
             }
 
             /* Week & Day View */
+            .cal-grid-table {
+                width: 100%;
+                border-collapse: collapse;
+                table-layout: fixed;
+                border-top: 1px solid #d1d5db;
+                border-left: 1px solid #d1d5db;
+                background: #ffffff;
+            }
+
             .cal-hour-col {
                 width: 64px;
                 background: #f9fafb;
@@ -221,29 +303,37 @@
                 font-family: monospace;
                 text-align: right;
                 padding: 6px 8px;
-                border: 1px solid #d1d5db;
+                border-right: 1px solid #d1d5db;
+                border-bottom: 1px solid #d1d5db;
                 vertical-align: top;
             }
 
             .cal-week-slot {
                 height: 48px;
                 vertical-align: top;
-                border: 1px solid #e5e7eb;
+                border-right: 1px solid #e5e7eb;
+                border-bottom: 1px solid #e5e7eb;
                 padding: 3px;
                 background: #ffffff;
+            }
+
+            .cal-week-slot.today {
+                background-color: #fffbeb;
             }
 
             .cal-day-table {
                 width: 100%;
                 border-collapse: collapse;
-                border: 1px solid #d1d5db;
+                border-top: 1px solid #d1d5db;
+                border-left: 1px solid #d1d5db;
                 background: #ffffff;
             }
 
             .cal-day-slot {
                 min-height: 46px;
                 vertical-align: top;
-                border: 1px solid #e5e7eb;
+                border-right: 1px solid #e5e7eb;
+                border-bottom: 1px solid #e5e7eb;
                 padding: 6px 10px;
                 background: #ffffff;
             }
@@ -430,43 +520,80 @@
             </div>
 
             {{-- ========================================================= --}}
-            {{-- 1. TAMPILAN BULAN (MONTH)                                 --}}
+            {{-- 1. TAMPILAN BULAN (MONTH - DENGAN SPANNING BAR MULTI-HARI) --}}
             {{-- ========================================================= --}}
             @if ($viewMode === 'month')
-            <table class="cal-grid-table">
-                <thead>
-                    <tr>
-                        <th class="cal-head-cell">Senin</th>
-                        <th class="cal-head-cell">Selasa</th>
-                        <th class="cal-head-cell">Rabu</th>
-                        <th class="cal-head-cell">Kamis</th>
-                        <th class="cal-head-cell">Jumat</th>
-                        <th class="cal-head-cell">Sabtu</th>
-                        <th class="cal-head-cell" style="color: #dc2626;">Minggu</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach ($weeks as $weekDays)
-                    <tr>
-                        @foreach ($weekDays as $dayData)
-                        @php
-                        $cellCss = 'cal-day-cell';
-                        if (! $dayData['isCurrentMonth']) {
-                        $cellCss .= ' cal-other-month';
-                        }
-                        if ($dayData['isToday']) {
-                        $cellCss .= ' cal-today-cell';
-                        }
-                        @endphp
-                        <td class="{{ $cellCss }}">
-                            <div
-                                wire:click="openDay('{{ $dayData['date'] }}')"
-                                title="Lihat jadwal harian {{ $dayData['date'] }}"
-                                class="cal-num {{ $dayData['isToday'] ? 'cal-num-active' : '' }}">
-                                {{ $dayData['dayNumber'] }}
-                            </div>
+            <div class="cal-month-box">
+                <div class="cal-month-header-row">
+                    <div class="cal-head-cell">Senin</div>
+                    <div class="cal-head-cell">Selasa</div>
+                    <div class="cal-head-cell">Rabu</div>
+                    <div class="cal-head-cell">Kamis</div>
+                    <div class="cal-head-cell">Jumat</div>
+                    <div class="cal-head-cell">Sabtu</div>
+                    <div class="cal-head-cell" style="color: #dc2626;">Minggu</div>
+                </div>
 
-                            <div class="cal-items-container">
+                @foreach ($weeks as $week)
+                <div class="cal-week-row">
+                    {{-- Background Grid Kolom Hari --}}
+                    <div class="cal-week-bg-grid">
+                        @foreach ($week['days'] as $dayData)
+                        <div class="cal-bg-cell {{ ! $dayData['isCurrentMonth'] ? 'other-month' : '' }} {{ $dayData['isToday'] ? 'today' : '' }}"></div>
+                        @endforeach
+                    </div>
+
+                    {{-- Foreground Konten: Angka Tanggal + Spanning Bar + Event Harian --}}
+                    <div class="cal-week-fg">
+                        {{-- Baris Angka Tanggal --}}
+                        <div class="cal-date-num-row">
+                            @foreach ($week['days'] as $dayData)
+                            <div class="cal-date-num-cell {{ ! $dayData['isCurrentMonth'] ? 'other-month' : '' }}">
+                                <span
+                                    wire:click="openDay('{{ $dayData['date'] }}')"
+                                    title="Lihat jadwal harian {{ $dayData['date'] }}"
+                                    class="cal-num {{ $dayData['isToday'] ? 'cal-num-active' : '' }}">
+                                    {{ $dayData['dayNumber'] }}
+                                </span>
+                            </div>
+                            @endforeach
+                        </div>
+
+                        {{-- Baris Event Multi-Hari Membentang (Misal: Training 9 - 11 Nov) --}}
+                        @if (! empty($week['multiDayBars']))
+                        <div class="cal-span-grid">
+                            @foreach ($week['multiDayBars'] as $bar)
+                            @php
+                            $item = $bar['schedule'];
+                            $cat = $item->category ?? 'pribadi';
+                            $pillStyle = match($cat) {
+                            'pekerjaan' => 'cal-cat-work',
+                            'desa' => 'cal-cat-village',
+                            'keluarga' => 'cal-cat-family',
+                            default => 'cal-cat-personal',
+                            };
+                            $startStr = \Carbon\Carbon::parse($item->start_time)->format('d M H:i');
+                            $endStr = $item->end_time ? \Carbon\Carbon::parse($item->end_time)->format('d M H:i') : '';
+                            $tip = "• Agenda: {$item->title}\n• Rentang: {$startStr} – {$endStr} WIB ({$item->duration_hours} Jam)\n• Kategori: " . ucfirst($cat);
+                            if (!empty($item->location_name)) {
+                            $tip .= "\n• Lokasi: {$item->location_name}";
+                            }
+                            @endphp
+                            <div
+                                style="grid-column: {{ $bar['startCol'] }} / span {{ $bar['spanCols'] }};"
+                                class="cal-span-bar {{ $pillStyle }} {{ $bar['continuesLeft'] ? 'cont-left' : '' }} {{ $bar['continuesRight'] ? 'cont-right' : '' }}"
+                                title="{{ $tip }}">
+                                <span>{{ \Carbon\Carbon::parse($item->start_time)->format('H:i') }}</span>
+                                <span>{{ $item->title }}</span>
+                            </div>
+                            @endforeach
+                        </div>
+                        @endif
+
+                        {{-- Baris Event Harian (1 Hari) --}}
+                        <div class="cal-single-events-row">
+                            @foreach ($week['days'] as $dayData)
+                            <div class="cal-single-cell {{ ! $dayData['isCurrentMonth'] ? 'other-month' : '' }}">
                                 @foreach ($dayData['schedules'] as $item)
                                 @php
                                 $cat = $item->category ?? 'pribadi';
@@ -487,15 +614,15 @@
                                 </div>
                                 @endforeach
                             </div>
-                        </td>
-                        @endforeach
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
+                            @endforeach
+                        </div>
+                    </div>
+                </div>
+                @endforeach
+            </div>
 
             {{-- ========================================================= --}}
-            {{-- 2. TAMPILAN MINGGU (WEEK)                                 --}}
+            {{-- 2. TAMPILAN MINGGU (WEEK - DENGAN BARIS MULTI-HARI)        --}}
             {{-- ========================================================= --}}
             @elseif ($viewMode === 'week')
             <table class="cal-grid-table">
@@ -514,6 +641,40 @@
                     </tr>
                 </thead>
                 <tbody>
+                    {{-- Baris Khusus Event Multi-Hari Membentang --}}
+                    @if (! empty($multiDayBars))
+                    <tr>
+                        <td class="cal-hour-col" style="font-size: 10px; font-weight: 700;">Multi-Hari</td>
+                        <td colspan="7" style="padding: 4px 0; border-right: 1px solid #d1d5db; border-bottom: 1px solid #d1d5db; background: #fafafa;">
+                            <div class="cal-span-grid" style="margin-bottom: 0;">
+                                @foreach ($multiDayBars as $bar)
+                                @php
+                                $item = $bar['schedule'];
+                                $cat = $item->category ?? 'pribadi';
+                                $pillStyle = match($cat) {
+                                'pekerjaan' => 'cal-cat-work',
+                                'desa' => 'cal-cat-village',
+                                'keluarga' => 'cal-cat-family',
+                                default => 'cal-cat-personal',
+                                };
+                                $startStr = \Carbon\Carbon::parse($item->start_time)->format('d M H:i');
+                                $endStr = $item->end_time ? \Carbon\Carbon::parse($item->end_time)->format('d M H:i') : '';
+                                $tip = "• Agenda: {$item->title}\n• Rentang: {$startStr} – {$endStr} WIB ({$item->duration_hours} Jam)";
+                                @endphp
+                                <div
+                                    style="grid-column: {{ $bar['startCol'] }} / span {{ $bar['spanCols'] }};"
+                                    class="cal-span-bar {{ $pillStyle }} {{ $bar['continuesLeft'] ? 'cont-left' : '' }} {{ $bar['continuesRight'] ? 'cont-right' : '' }}"
+                                    title="{{ $tip }}">
+                                    <span>{{ \Carbon\Carbon::parse($item->start_time)->format('H:i') }}</span>
+                                    <span>{{ $item->title }}</span>
+                                </div>
+                                @endforeach
+                            </div>
+                        </td>
+                    </tr>
+                    @endif
+
+                    {{-- Slot Jam Harian --}}
                     @for ($hour = 6; $hour <= 22; $hour++)
                         @php $hourStr=str_pad($hour, 2, '0' , STR_PAD_LEFT); @endphp
                         <tr>
@@ -524,7 +685,7 @@
                         fn ($s) => (int) \Carbon\Carbon::parse($s->start_time)->format('H') === $hour
                         );
                         @endphp
-                        <td class="cal-week-slot {{ $wDay['isToday'] ? 'cal-today-cell' : '' }}">
+                        <td class="cal-week-slot {{ $wDay['isToday'] ? 'today' : '' }}">
                             @foreach ($slotItems as $item)
                             @php
                             $cat = $item->category ?? 'pribadi';
@@ -565,6 +726,41 @@
                     </tr>
                 </thead>
                 <tbody>
+                    {{-- Banner Event Multi-Hari yang Sedang Berlangsung di Tanggal Ini --}}
+                    @if ($multiDaySchedules->isNotEmpty())
+                    <tr>
+                        <td class="cal-hour-col" style="font-size: 10px; font-weight: 700;">Multi-Hari</td>
+                        <td class="cal-day-slot" style="background: #fafafa;">
+                            @foreach ($multiDaySchedules as $item)
+                            @php
+                            $cat = $item->category ?? 'pribadi';
+                            $pillStyle = match($cat) {
+                            'pekerjaan' => 'cal-cat-work',
+                            'desa' => 'cal-cat-village',
+                            'keluarga' => 'cal-cat-family',
+                            default => 'cal-cat-personal',
+                            };
+                            $startStr = \Carbon\Carbon::parse($item->start_time)->format('d M H:i');
+                            $endStr = $item->end_time ? \Carbon\Carbon::parse($item->end_time)->format('d M H:i') : '';
+                            @endphp
+                            <div class="cal-day-card {{ $pillStyle }}">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <strong>{{ $item->title }}</strong>
+                                    <span style="font-family: monospace; font-size: 11px;">
+                                        {{ $startStr }} – {{ $endStr }} WIB ({{ $item->duration_hours }} Jam)
+                                    </span>
+                                </div>
+                                @if (!empty($item->location_name))
+                                <div style="font-size: 11px; margin-top: 2px; opacity: 0.85;">
+                                    📍 {{ $item->location_name }}
+                                </div>
+                                @endif
+                            </div>
+                            @endforeach
+                        </td>
+                    </tr>
+                    @endif
+
                     @for ($hour = 5; $hour <= 23; $hour++)
                         @php
                         $hourKey=str_pad($hour, 2, '0' , STR_PAD_LEFT);
@@ -630,10 +826,10 @@
                         <button
                             type="button"
                             wire:click="openDay('{{ $miniCell['date'] }}')"
-                            title="{{ $miniCell['date'] }} ({{ $miniCell['schedules']->count() }} agenda)"
+                            title="{{ $miniCell['date'] }} ({{ $miniCell['eventCount'] }} agenda)"
                             class="{{ $miniClass }}">
                             <span>{{ $miniCell['dayNumber'] }}</span>
-                            @if ($miniCell['schedules']->isNotEmpty())
+                            @if ($miniCell['eventCount'] > 0)
                             <span class="cal-mini-dot"></span>
                             @endif
                         </button>
