@@ -5,13 +5,13 @@ namespace App\Filament\Resources;
 use App\Filament\Resources\ScheduleResource\Pages;
 use App\Filament\Resources\ScheduleResource\RelationManagers;
 use App\Models\Schedule;
+use Carbon\Carbon;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class ScheduleResource extends Resource
 {
@@ -27,34 +27,76 @@ class ScheduleResource extends Resource
         return in_array($role, ['all', 'warga']);
     }
 
+    public static function extractBaseProjectTitle(string $title): string
+    {
+        return trim((string) preg_replace('/\s-\sPertemuan ke-\d+$/i', '', $title));
+    }
+
+    public static function isGeneratedSessionSchedule(Schedule $record): bool
+    {
+        return preg_match('/\s-\sPertemuan ke-\d+$/i', (string) $record->title) === 1;
+    }
+
+    public static function syncTimeToSiblingSessions(Schedule $record, Carbon $newStart, Carbon $newEnd): int
+    {
+        if (! static::isGeneratedSessionSchedule($record)) {
+            return 0;
+        }
+
+        $originalTitle = (string) ($record->getOriginal('title') ?: $record->title);
+        $baseTitle = static::extractBaseProjectTitle($originalTitle);
+
+        if ($baseTitle === '') {
+            return 0;
+        }
+
+        $query = Schedule::query()
+            ->where('id', '!=', $record->getKey())
+            ->where('title', 'like', $baseTitle . ' - Pertemuan ke-%');
+
+        if (! empty($record->project_id)) {
+            $query->where('project_id', $record->project_id);
+        }
+
+        $siblings = $query->get();
+
+        foreach ($siblings as $sibling) {
+            if (empty($sibling->start_time)) {
+                continue;
+            }
+
+            $siblingDate = Carbon::parse($sibling->start_time)->startOfDay();
+
+            $siblingStart = $siblingDate->copy()->setTime(
+                $newStart->hour,
+                $newStart->minute,
+                $newStart->second
+            );
+
+            $siblingEnd = $siblingDate->copy()->setTime(
+                $newEnd->hour,
+                $newEnd->minute,
+                $newEnd->second
+            );
+
+            if ($siblingEnd->lessThan($siblingStart)) {
+                $siblingEnd->addDay();
+            }
+
+            $siblingDuration = round($siblingStart->diffInMinutes($siblingEnd) / 60, 2);
+
+            $sibling->update([
+                'start_time'     => $siblingStart,
+                'end_time'       => $siblingEnd,
+                'duration_hours' => $siblingDuration,
+            ]);
+        }
+
+        return $siblings->count();
+    }
+
     public static function form(Form $form): Form
     {
-        // return $form
-        //     ->schema([
-        //         Forms\Components\Select::make('project_id')
-        //             ->relationship('project', 'title')
-        //             ->default(null),
-        //         Forms\Components\Select::make('city_id')
-        //             ->relationship('city', 'name')
-        //             ->default(null),
-        //         Forms\Components\TextInput::make('title')
-        //             ->required()
-        //             ->maxLength(255),
-        //         Forms\Components\TextInput::make('category')
-        //             ->required(),
-        //         Forms\Components\DateTimePicker::make('start_time')
-        //             ->required(),
-        //         Forms\Components\DateTimePicker::make('end_time')
-        //             ->required(),
-        //         Forms\Components\TextInput::make('duration_hours')
-        //             ->required()
-        //             ->numeric()
-        //             ->default(1),
-        //         Forms\Components\TextInput::make('location_name')
-        //             ->maxLength(255)
-        //             ->default(null),
-        //     ]);
-
         return $form
             ->schema([
                 Forms\Components\Section::make('Kategori & Konteks Kegiatan')
@@ -62,16 +104,15 @@ class ScheduleResource extends Resource
                         Forms\Components\Select::make('category')
                             ->options([
                                 'pekerjaan' => '💼 Pekerjaan (Kampus / Asesor / IT / Training)',
-                                'desa' => '🌾 Kegiatan Warga Desa (Rapat RT / Sambatan / Sosial)',
-                                'keluarga' => '👨‍👩‍👧‍👦 Agenda Keluarga',
-                                'pribadi' => '☕ Waktu Pribadi / Istirahat / Hobi',
+                                'desa'      => '🌾 Kegiatan Warga Desa (Rapat RT / Sambatan / Sosial)',
+                                'keluarga'  => '👨‍👩‍👧‍👦 Agenda Keluarga',
+                                'pribadi'   => '☕ Waktu Pribadi / Istirahat / Hobi',
                             ])
                             ->default('pekerjaan')
                             ->required()
                             ->live()
                             ->label('Kategori Agenda'),
 
-                        // Field proyek hanya muncul jika kategori = pekerjaan
                         Forms\Components\Select::make('project_id')
                             ->relationship('project', 'title')
                             ->searchable()
@@ -116,55 +157,19 @@ class ScheduleResource extends Resource
                             ->maxLength(255)
                             ->placeholder('misal: Balai RT 03 / Kampus Gedung B / Zoom Meeting')
                             ->label('Keterangan Tempat / Link'),
+
+                        Forms\Components\Checkbox::make('apply_time_to_all_sessions')
+                            ->label('Terapkan perubahan jam & durasi ini ke semua pertemuan di proyek/kelas yang sama')
+                            ->helperText('Tanggal tiap pertemuan tetap dipertahankan; hanya jam mulai, jam selesai, dan durasi yang disamakan.')
+                            ->default(false)
+                            ->visible(fn(?Schedule $record): bool => $record ? static::isGeneratedSessionSchedule($record) : false)
+                            ->columnSpanFull(),
                     ])->columns(3),
             ]);
     }
 
     public static function table(Table $table): Table
     {
-        // return $table
-        //     ->columns([
-        //         Tables\Columns\TextColumn::make('project.title')
-        //             ->numeric()
-        //             ->sortable(),
-        //         Tables\Columns\TextColumn::make('city.name')
-        //             ->numeric()
-        //             ->sortable(),
-        //         Tables\Columns\TextColumn::make('title')
-        //             ->searchable(),
-        //         Tables\Columns\TextColumn::make('category'),
-        //         Tables\Columns\TextColumn::make('start_time')
-        //             ->dateTime()
-        //             ->sortable(),
-        //         Tables\Columns\TextColumn::make('end_time')
-        //             ->dateTime()
-        //             ->sortable(),
-        //         Tables\Columns\TextColumn::make('duration_hours')
-        //             ->numeric()
-        //             ->sortable(),
-        //         Tables\Columns\TextColumn::make('location_name')
-        //             ->searchable(),
-        //         Tables\Columns\TextColumn::make('created_at')
-        //             ->dateTime()
-        //             ->sortable()
-        //             ->toggleable(isToggledHiddenByDefault: true),
-        //         Tables\Columns\TextColumn::make('updated_at')
-        //             ->dateTime()
-        //             ->sortable()
-        //             ->toggleable(isToggledHiddenByDefault: true),
-        //     ])
-        //     ->filters([
-        //         //
-        //     ])
-        //     ->actions([
-        //         Tables\Actions\EditAction::make(),
-        //     ])
-        //     ->bulkActions([
-        //         Tables\Actions\BulkActionGroup::make([
-        //             Tables\Actions\DeleteBulkAction::make(),
-        //         ]),
-        //     ]);
-
         return $table
             ->defaultSort('start_time', 'desc')
             ->columns([
@@ -178,7 +183,7 @@ class ScheduleResource extends Resource
                         'primary' => 'pekerjaan',
                         'success' => 'desa',
                         'warning' => 'keluarga',
-                        'gray' => 'pribadi',
+                        'gray'    => 'pribadi',
                     ]),
                 Tables\Columns\TextColumn::make('title')
                     ->label('Kegiatan')
@@ -197,11 +202,63 @@ class ScheduleResource extends Resource
                 Tables\Filters\SelectFilter::make('category')
                     ->options([
                         'pekerjaan' => 'Pekerjaan',
-                        'desa' => 'Kegiatan Desa',
-                        'keluarga' => 'Keluarga',
-                        'pribadi' => 'Pribadi',
+                        'desa'      => 'Kegiatan Desa',
+                        'keluarga'  => 'Keluarga',
+                        'pribadi'   => 'Pribadi',
                     ])
                     ->label('Filter Kategori'),
+            ])
+            ->actions([
+                Tables\Actions\EditAction::make()
+                    ->form(fn(Form $form): array => [
+                        Forms\Components\TextInput::make('title')
+                            ->label('Nama Kegiatan')
+                            ->required(),
+                        Forms\Components\DateTimePicker::make('start_time')
+                            ->label('Waktu Mulai')
+                            ->required(),
+                        Forms\Components\DateTimePicker::make('end_time')
+                            ->label('Waktu Selesai')
+                            ->required(),
+                        Forms\Components\Checkbox::make('apply_time_to_all_sessions')
+                            ->label('Terapkan perubahan jam & durasi ini ke semua pertemuan di proyek/kelas yang sama')
+                            ->helperText('Tanggal tiap pertemuan tetap dipertahankan; hanya jam mulai, jam selesai, dan durasi yang disamakan.')
+                            ->default(false)
+                            ->visible(fn(?Schedule $record): bool => $record ? static::isGeneratedSessionSchedule($record) : false),
+                    ])
+                    ->using(function (Schedule $record, array $data): Schedule {
+                        $applyToAll = (bool) ($data['apply_time_to_all_sessions'] ?? false);
+                        unset($data['apply_time_to_all_sessions']);
+
+                        $newStart = Carbon::parse($data['start_time']);
+                        $newEnd = Carbon::parse($data['end_time']);
+
+                        if ($newEnd->lessThan($newStart)) {
+                            $newEnd->addDay();
+                        }
+
+                        $data['duration_hours'] = round($newStart->diffInMinutes($newEnd) / 60, 2);
+
+                        $record->update($data);
+
+                        if ($applyToAll) {
+                            $updatedCount = static::syncTimeToSiblingSessions($record, $newStart, $newEnd);
+
+                            Notification::make()
+                                ->title('Jam pertemuan diperbarui')
+                                ->body("Berhasil menyamakan jam pada {$updatedCount} jadwal pertemuan lainnya.")
+                                ->success()
+                                ->send();
+                        }
+
+                        return $record;
+                    }),
+                Tables\Actions\DeleteAction::make(),
+            ])
+            ->bulkActions([
+                Tables\Actions\BulkActionGroup::make([
+                    Tables\Actions\DeleteBulkAction::make(),
+                ]),
             ]);
     }
 
@@ -215,9 +272,9 @@ class ScheduleResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListSchedules::route('/'),
+            'index'  => Pages\ListSchedules::route('/'),
             'create' => Pages\CreateSchedule::route('/create'),
-            'edit' => Pages\EditSchedule::route('/{record}/edit'),
+            'edit'   => Pages\EditSchedule::route('/{record}/edit'),
         ];
     }
 }
