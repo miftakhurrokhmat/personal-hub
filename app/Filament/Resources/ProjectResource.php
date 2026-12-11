@@ -7,17 +7,16 @@ use App\Filament\Resources\ProjectResource\RelationManagers;
 use App\Models\Project;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Forms\Get;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class ProjectResource extends Resource
 {
     protected static ?string $model = Project::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-briefcase'; // atau 'heroicon-o-clipboard-document-list'
+    protected static ?string $navigationIcon = 'heroicon-o-briefcase';
     protected static ?string $navigationGroup = 'Relasi & Klien';
     protected static ?string $navigationLabel = 'Proyek & Penugasan';
 
@@ -29,28 +28,6 @@ class ProjectResource extends Resource
 
     public static function form(Form $form): Form
     {
-        // return $form
-        //     ->schema([
-        //         Forms\Components\TextInput::make('client_id')
-        //             ->numeric()
-        //             ->default(null),
-        //         Forms\Components\TextInput::make('title')
-        //             ->required()
-        //             ->maxLength(255),
-        //         Forms\Components\TextInput::make('role_context')
-        //             ->required(),
-        //         Forms\Components\TextInput::make('status')
-        //             ->required(),
-        //         Forms\Components\TextInput::make('contract_value')
-        //             ->required()
-        //             ->numeric()
-        //             ->default(0.00),
-        //         Forms\Components\DatePicker::make('start_date'),
-        //         Forms\Components\DatePicker::make('due_date'),
-        //         Forms\Components\Textarea::make('description')
-        //             ->columnSpanFull(),
-        //     ]);
-
         return $form
             ->schema([
                 Forms\Components\Section::make('Informasi Proyek & Penugasan')
@@ -64,7 +41,7 @@ class ProjectResource extends Resource
                         Forms\Components\TextInput::make('title')
                             ->required()
                             ->maxLength(255)
-                            ->placeholder('misal: Asesmen BNSP Batch 3 / Dev SIMRS / Workshop AI')
+                            ->placeholder('misal: Pengajaran Basis Data - Kelas TI A / Asesmen BNSP')
                             ->label('Nama Pekerjaan / Proyek'),
                         Forms\Components\Select::make('role_context')
                             ->options([
@@ -103,6 +80,48 @@ class ProjectResource extends Resource
                             ->nullable()
                             ->columnSpanFull()
                             ->label('Deskripsi / Cakupan Kerja'),
+                    ])->columns(3),
+
+                Forms\Components\Section::make('Generator Sesi Mingguan (Task & Schedule)')
+                    ->description('Cocok untuk pengajaran mata kuliah (16x pertemuan mingguan) atau agenda rutin lain.')
+                    ->hiddenOn('edit')
+                    ->schema([
+                        Forms\Components\Toggle::make('generate_sessions')
+                            ->label('Generate Sesi Berulang Mingguan')
+                            ->helperText('Membuat daftar Task (Tahap 1..N) mulai dari Tanggal Mulai proyek per pekan.')
+                            ->default(false)
+                            ->live()
+                            ->columnSpanFull(),
+
+                        Forms\Components\TextInput::make('sessions_count')
+                            ->label('Jumlah Pertemuan')
+                            ->numeric()
+                            ->minValue(1)
+                            ->maxValue(100)
+                            ->default(16)
+                            ->required(fn(Get $get): bool => (bool) $get('generate_sessions'))
+                            ->visible(fn(Get $get): bool => (bool) $get('generate_sessions')),
+
+                        Forms\Components\TimePicker::make('session_start_time')
+                            ->label('Jam Mulai')
+                            ->seconds(false)
+                            ->default('08:00')
+                            ->required(fn(Get $get): bool => (bool) $get('generate_sessions'))
+                            ->visible(fn(Get $get): bool => (bool) $get('generate_sessions')),
+
+                        Forms\Components\TimePicker::make('session_end_time')
+                            ->label('Jam Selesai')
+                            ->seconds(false)
+                            ->default('09:00')
+                            ->required(fn(Get $get): bool => (bool) $get('generate_sessions'))
+                            ->visible(fn(Get $get): bool => (bool) $get('generate_sessions')),
+
+                        Forms\Components\Toggle::make('sync_sessions_to_schedule')
+                            ->label('Sekalian Masukkan ke Jadwal (Schedules)')
+                            ->helperText('Otomatis membuat record Schedule tiap pertemuan sesuai jam mulai & selesai.')
+                            ->default(true)
+                            ->visible(fn(Get $get): bool => (bool) $get('generate_sessions'))
+                            ->columnSpanFull(),
                     ])->columns(3),
             ]);
     }
@@ -152,7 +171,6 @@ class ProjectResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
             RelationManagers\TasksRelationManager::class,
         ];
     }
