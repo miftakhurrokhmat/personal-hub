@@ -18,6 +18,19 @@ class TasksRelationManager extends RelationManager
 
     public bool $shouldSyncSchedule = false;
 
+    protected static function isGeneratedTask(?Model $record): bool
+    {
+        if (! $record) {
+            return false;
+        }
+
+        $notes = trim((string) ($record->notes ?? ''));
+        $title = trim((string) ($record->title ?? ''));
+
+        return $notes === 'Tersinkron dengan Schedule'
+            || preg_match('/\s-\sPertemuan ke-\d+$/i', $title) === 1;
+    }
+
     public function form(Form $form): Form
     {
         return $form
@@ -48,6 +61,7 @@ class TasksRelationManager extends RelationManager
                     ->label('Tambahkan ke Jadwal')
                     ->helperText('Otomatis buat entri Schedule (08:00–09:00, 1 jam) jika Target Selesai diisi')
                     ->default(false)
+                    ->hidden(fn(?Model $record): bool => static::isGeneratedTask($record))
                     ->inline(false),
                 Forms\Components\Textarea::make('notes')
                     ->nullable()
@@ -70,6 +84,11 @@ class TasksRelationManager extends RelationManager
                 Tables\Columns\TextColumn::make('title')
                     ->label('Tugas / Kegiatan')
                     ->searchable(),
+                Tables\Columns\TextColumn::make('source_type')
+                    ->label('Sumber')
+                    ->badge()
+                    ->state(fn(Model $record): string => static::isGeneratedTask($record) ? 'Generated' : 'Manual')
+                    ->color(fn(Model $record): string => static::isGeneratedTask($record) ? 'info' : 'gray'),
                 Tables\Columns\BadgeColumn::make('status')
                     ->colors([
                         'gray' => 'todo',
@@ -122,7 +141,11 @@ class TasksRelationManager extends RelationManager
                     }),
             ])
             ->actions([
-                Tables\Actions\EditAction::make(),
+                Tables\Actions\EditAction::make()
+                    ->mutateFormDataUsing(function (array $data): array {
+                        unset($data['add_to_schedule']);
+                        return $data;
+                    }),
                 Tables\Actions\DeleteAction::make(),
             ]);
     }

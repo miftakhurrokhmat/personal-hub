@@ -80,27 +80,31 @@ class CreateProject extends CreateRecord
 
         $baseDate = ! empty($project->start_date)
             ? Carbon::parse($project->start_date)->startOfDay()
-            : Carbon::now()->startOfDay();
+            : Carbon::today();
+
+        $today = Carbon::today();
 
         for ($i = 0; $i < $count; $i++) {
             $meetingNumber = $i + 1;
-            $sessionDate = $baseDate->copy()->addWeeks($i);
+            $sessionDate = $baseDate->copy()->addWeeks($i)->startOfDay();
             $taskTitle = "{$project->title} - Pertemuan ke-{$meetingNumber}";
+
+            // Tanggal sudah lewat dari hari ini -> Selesai ('done'), selainnya -> To Do ('todo')
+            $status = $sessionDate->lt($today) ? 'done' : 'todo';
 
             Task::create([
                 'project_id'   => $project->getKey(),
                 'order_column' => $meetingNumber,
                 'title'        => $taskTitle,
-                'status'       => 'todo',
+                'status'       => $status,
                 'due_date'     => $sessionDate->format('Y-m-d'),
-                'notes'        => $syncSchedule ? 'Tersinkron dengan Task' : null,
+                'notes'        => 'Tersinkron dengan Schedule',
             ]);
 
             if ($syncSchedule) {
                 $startDateTime = $sessionDate->copy()->setTime($startHour, $startMinute, $startSecond);
                 $endDateTime = $sessionDate->copy()->setTime($endHour, $endMinute, $endSecond);
 
-                // Jika jam selesai melewati tengah malam (misal mulai 20:00, selesai 01:00 hari berikutnya)
                 if ($endDateTime->lessThan($startDateTime)) {
                     $endDateTime->addDay();
                 }
