@@ -2,13 +2,14 @@
 
 namespace App\Filament\Resources\ProjectResource\RelationManagers;
 
+use App\Models\Schedule;
+use Carbon\Carbon;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
+use Illuminate\Database\Eloquent\Model;
 
 class TasksRelationManager extends RelationManager
 {
@@ -17,13 +18,6 @@ class TasksRelationManager extends RelationManager
 
     public function form(Form $form): Form
     {
-        // return $form
-        //     ->schema([
-        //         Forms\Components\TextInput::make('title')
-        //             ->required()
-        //             ->maxLength(255),
-        //     ]);
-
         return $form
             ->schema([
                 Forms\Components\TextInput::make('order_column')
@@ -48,6 +42,12 @@ class TasksRelationManager extends RelationManager
                     ->label('Status'),
                 Forms\Components\DatePicker::make('due_date')
                     ->label('Target Selesai'),
+                Forms\Components\Toggle::make('add_to_schedule')
+                    ->label('Tambahkan ke Jadwal')
+                    ->helperText('Otomatis buat entri Schedule (08:00–09:00, 1 jam) jika Target Selesai diisi')
+                    ->default(false)
+                    ->dehydrated(false)
+                    ->inline(false),
                 Forms\Components\Textarea::make('notes')
                     ->nullable()
                     ->columnSpanFull()
@@ -57,30 +57,9 @@ class TasksRelationManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        // return $table
-        //     ->recordTitleAttribute('title')
-        //     ->columns([
-        //         Tables\Columns\TextColumn::make('title'),
-        //     ])
-        //     ->filters([
-        //         //
-        //     ])
-        //     ->headerActions([
-        //         Tables\Actions\CreateAction::make(),
-        //     ])
-        //     ->actions([
-        //         Tables\Actions\EditAction::make(),
-        //         Tables\Actions\DeleteAction::make(),
-        //     ])
-        //     ->bulkActions([
-        //         Tables\Actions\BulkActionGroup::make([
-        //             Tables\Actions\DeleteBulkAction::make(),
-        //         ]),
-        //     ]);
-
         return $table
             ->recordTitleAttribute('title')
-            ->defaultSort('order_column', 'asc') // Urut dari tahap 1, 2, dst.
+            ->defaultSort('order_column', 'asc')
             ->columns([
                 Tables\Columns\TextColumn::make('order_column')
                     ->label('Tahap')
@@ -102,7 +81,36 @@ class TasksRelationManager extends RelationManager
                     ->label('Deadline'),
             ])
             ->headerActions([
-                Tables\Actions\CreateAction::make()->label('Tambah Tugas'),
+                Tables\Actions\CreateAction::make()
+                    ->label('Tambah Tugas')
+                    ->after(function (Model $record, array $data): void {
+                        if (! ($data['add_to_schedule'] ?? false)) {
+                            return;
+                        }
+
+                        $project = $this->getOwnerRecord();
+
+                        $startTime = null;
+                        $endTime = null;
+
+                        if (! empty($record->due_date)) {
+                            $baseDate = Carbon::parse($record->due_date);
+                            $startTime = $baseDate->copy()->setTime(8, 0, 0);
+                            $endTime = $baseDate->copy()->setTime(9, 0, 0);
+                        }
+
+                        Schedule::create([
+                            'project_id'     => $project?->getKey(),
+                            'category'       => $project?->category ?? 'pekerjaan',
+                            'title'          => $record->title,
+                            'start_time'     => $startTime,
+                            'end_time'       => $endTime,
+                            'duration_hours' => 1,
+                            'city_id'        => null,
+                            'location_name'  => null,
+                            'notes'          => 'Tersinkron dengan Task',
+                        ]);
+                    }),
             ])
             ->actions([
                 Tables\Actions\EditAction::make(),
