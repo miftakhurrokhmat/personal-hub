@@ -16,6 +16,8 @@ class TasksRelationManager extends RelationManager
     protected static string $relationship = 'tasks';
     protected static ?string $title = 'Tahapan & Daftar Tugas';
 
+    public bool $shouldSyncSchedule = false;
+
     public function form(Form $form): Form
     {
         return $form
@@ -46,7 +48,6 @@ class TasksRelationManager extends RelationManager
                     ->label('Tambahkan ke Jadwal')
                     ->helperText('Otomatis buat entri Schedule (08:00–09:00, 1 jam) jika Target Selesai diisi')
                     ->default(false)
-                    ->dehydrated(false)
                     ->inline(false),
                 Forms\Components\Textarea::make('notes')
                     ->nullable()
@@ -83,8 +84,14 @@ class TasksRelationManager extends RelationManager
             ->headerActions([
                 Tables\Actions\CreateAction::make()
                     ->label('Tambah Tugas')
-                    ->after(function (Model $record, array $data): void {
-                        if (! ($data['add_to_schedule'] ?? false)) {
+                    ->mutateFormDataUsing(function (array $data): array {
+                        $this->shouldSyncSchedule = (bool) ($data['add_to_schedule'] ?? false);
+                        unset($data['add_to_schedule']);
+
+                        return $data;
+                    })
+                    ->after(function (Model $record): void {
+                        if (! $this->shouldSyncSchedule) {
                             return;
                         }
 
@@ -110,6 +117,8 @@ class TasksRelationManager extends RelationManager
                             'location_name'  => null,
                             'notes'          => 'Tersinkron dengan Task',
                         ]);
+
+                        $this->shouldSyncSchedule = false;
                     }),
             ])
             ->actions([
