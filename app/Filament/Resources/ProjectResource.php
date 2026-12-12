@@ -93,6 +93,14 @@ class ProjectResource extends Resource
                             ->live()
                             ->columnSpanFull(),
 
+                        Forms\Components\TextInput::make('session_activity_name')
+                            ->label('Nama Kegiatan')
+                            ->maxLength(255)
+                            ->placeholder('misal: Pertemuan Distributed Database 1')
+                            ->helperText('Akan menjadi "{Nama Kegiatan} ke-1" s.d. "ke-N". Kosongkan jika ingin memakai Nama Proyek.')
+                            ->visible(fn(Get $get): bool => (bool) $get('generate_sessions'))
+                            ->columnSpan(2),
+
                         Forms\Components\TextInput::make('sessions_count')
                             ->label('Jumlah Pertemuan')
                             ->numeric()
@@ -116,9 +124,15 @@ class ProjectResource extends Resource
                             ->required(fn(Get $get): bool => (bool) $get('generate_sessions'))
                             ->visible(fn(Get $get): bool => (bool) $get('generate_sessions')),
 
+                        Forms\Components\TextInput::make('session_location_name')
+                            ->label('Tempat Pelaksanaan')
+                            ->maxLength(255)
+                            ->placeholder('misal: Lab Komputer 2 / Kampus Gedung B / Zoom Meeting')
+                            ->visible(fn(Get $get): bool => (bool) $get('generate_sessions')),
+
                         Forms\Components\Toggle::make('sync_sessions_to_schedule')
                             ->label('Sekalian Masukkan ke Jadwal (Schedules)')
-                            ->helperText('Otomatis membuat record Schedule tiap pertemuan sesuai jam mulai & selesai.')
+                            ->helperText('Otomatis membuat record Schedule tiap pertemuan sesuai jam mulai, selesai & tempat.')
                             ->default(true)
                             ->visible(fn(Get $get): bool => (bool) $get('generate_sessions'))
                             ->columnSpanFull(),

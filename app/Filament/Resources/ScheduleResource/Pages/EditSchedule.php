@@ -14,6 +14,7 @@ class EditSchedule extends EditRecord
     protected static string $resource = ScheduleResource::class;
 
     protected bool $applyTimeToAllSessions = false;
+    protected ?string $syncedLocationName = null;
 
     protected function getHeaderActions(): array
     {
@@ -26,6 +27,10 @@ class EditSchedule extends EditRecord
     {
         $this->applyTimeToAllSessions = (bool) ($data['apply_time_to_all_sessions'] ?? false);
         unset($data['apply_time_to_all_sessions']);
+
+        $this->syncedLocationName = isset($data['location_name']) && trim((string) $data['location_name']) !== ''
+            ? trim((string) $data['location_name'])
+            : null;
 
         if (! empty($data['start_time']) && ! empty($data['end_time'])) {
             $newStart = Carbon::parse($data['start_time']);
@@ -61,11 +66,16 @@ class EditSchedule extends EditRecord
             $newEnd->addDay();
         }
 
-        $updatedCount = ScheduleResource::syncTimeToSiblingSessions($record, $newStart, $newEnd);
+        $updatedCount = ScheduleResource::syncSessionsFromEditedRecord(
+            $record,
+            $newStart,
+            $newEnd,
+            $this->syncedLocationName
+        );
 
         Notification::make()
-            ->title('Jam pertemuan diperbarui')
-            ->body("Berhasil menyamakan jam pada {$updatedCount} jadwal pertemuan lainnya.")
+            ->title('Pertemuan diperbarui')
+            ->body("Berhasil menyamakan data pada {$updatedCount} jadwal pertemuan lainnya.")
             ->success()
             ->send();
     }

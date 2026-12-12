@@ -3,7 +3,6 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\ScheduleResource\Pages;
-use App\Filament\Resources\ScheduleResource\RelationManagers;
 use App\Models\Schedule;
 use Carbon\Carbon;
 use Filament\Forms;
@@ -27,24 +26,29 @@ class ScheduleResource extends Resource
         return in_array($role, ['all', 'warga']);
     }
 
-    public static function extractBaseProjectTitle(string $title): string
+    /**
+     * Menghapus akhiran sesi baik format lama (" - Pertemuan ke-16")
+     * maupun format baru (" ke-16" / "- ke-16").
+     */
+    public static function extractBaseSessionTitle(string $title): string
     {
-        return trim((string) preg_replace('/\s-\sPertemuan ke-\d+$/i', '', $title));
+        $cleaned = preg_replace('/(?:\s*-\s*Pertemuan|\s*-)?\s*ke-\d+$/i', '', trim($title));
+        return trim((string) $cleaned);
     }
 
     public static function isGeneratedSessionSchedule(Schedule $record): bool
     {
-        return preg_match('/\s-\sPertemuan ke-\d+$/i', (string) $record->title) === 1;
+        return preg_match('/(?:\s*-\s*Pertemuan|\s*-)?\s*ke-\d+$/i', trim((string) $record->title)) === 1;
     }
 
-    public static function syncTimeToSiblingSessions(Schedule $record, Carbon $newStart, Carbon $newEnd): int
+    public static function syncSessionsFromEditedRecord(Schedule $record, Carbon $newStart, Carbon $newEnd, ?string $newLocation = null): int
     {
         if (! static::isGeneratedSessionSchedule($record)) {
             return 0;
         }
 
         $originalTitle = (string) ($record->getOriginal('title') ?: $record->title);
-        $baseTitle = static::extractBaseProjectTitle($originalTitle);
+        $baseTitle = static::extractBaseSessionTitle($originalTitle);
 
         if ($baseTitle === '') {
             return 0;
@@ -52,7 +56,11 @@ class ScheduleResource extends Resource
 
         $query = Schedule::query()
             ->where('id', '!=', $record->getKey())
-            ->where('title', 'like', $baseTitle . ' - Pertemuan ke-%');
+            ->where(function ($q) use ($baseTitle) {
+                $q->where('title', 'like', $baseTitle . ' ke-%')
+                    ->orWhere('title', 'like', $baseTitle . ' - Pertemuan ke-%')
+                    ->orWhere('title', 'like', $baseTitle . '- ke-%');
+            });
 
         if (! empty($record->project_id)) {
             $query->where('project_id', $record->project_id);
@@ -85,11 +93,17 @@ class ScheduleResource extends Resource
 
             $siblingDuration = round($siblingStart->diffInMinutes($siblingEnd) / 60, 2);
 
-            $sibling->update([
+            $payload = [
                 'start_time'     => $siblingStart,
                 'end_time'       => $siblingEnd,
                 'duration_hours' => $siblingDuration,
-            ]);
+            ];
+
+            if ($newLocation !== null) {
+                $payload['location_name'] = $newLocation;
+            }
+
+            $sibling->update($payload);
         }
 
         return $siblings->count();
@@ -159,8 +173,8 @@ class ScheduleResource extends Resource
                             ->label('Keterangan Tempat / Link'),
 
                         Forms\Components\Checkbox::make('apply_time_to_all_sessions')
-                            ->label('Terapkan perubahan jam & durasi ini ke semua pertemuan di proyek/kelas yang sama')
-                            ->helperText('Tanggal tiap pertemuan tetap dipertahankan; hanya jam mulai, jam selesai, dan durasi yang disamakan.')
+                            ->label('Terapkan perubahan jam, durasi & tempat ke semua pertemuan di proyek/kelas yang sama')
+                            ->helperText('Tanggal tiap pertemuan tetap dipertahankan; aman untuk format lama maupun baru.')
                             ->default(false)
                             ->visible(fn(?Schedule $record): bool => $record ? static::isGeneratedSessionSchedule($record) : false)
                             ->columnSpanFull(),
@@ -194,6 +208,9 @@ class ScheduleResource extends Resource
                 Tables\Columns\TextColumn::make('city.name')
                     ->label('Kota')
                     ->default('-'),
+                Tables\Columns\TextColumn::make('location_name')
+                    ->label('Tempat')
+                    ->default('-'),
                 Tables\Columns\TextColumn::make('project.title')
                     ->label('Proyek Terkait')
                     ->default('-'),
@@ -220,9 +237,12 @@ class ScheduleResource extends Resource
                         Forms\Components\DateTimePicker::make('end_time')
                             ->label('Waktu Selesai')
                             ->required(),
+                        Forms\Components\TextInput::make('location_name')
+                            ->label('Keterangan Tempat / Link')
+                            ->nullable(),
                         Forms\Components\Checkbox::make('apply_time_to_all_sessions')
-                            ->label('Terapkan perubahan jam & durasi ini ke semua pertemuan di proyek/kelas yang sama')
-                            ->helperText('Tanggal tiap pertemuan tetap dipertahankan; hanya jam mulai, jam selesai, dan durasi yang disamakan.')
+                            ->label('Terapkan perubahan jam, durasi & tempat ke semua pertemuan di proyek/kelas yang sama')
+                            ->helperText('Tanggal tiap pertemuan tetap dipertahankan; aman untuk format lama maupun baru.')
                             ->default(false)
                             ->visible(fn(?Schedule $record): bool => $record ? static::isGeneratedSessionSchedule($record) : false),
                     ])
@@ -242,11 +262,15 @@ class ScheduleResource extends Resource
                         $record->update($data);
 
                         if ($applyToAll) {
-                            $updatedCount = static::syncTimeToSiblingSessions($record, $newStart, $newEnd);
+                            $newLocation = array_key_exists('location_name', $data)
+                                ? ($data['location_name'] !== null && trim((string) $data['location_name']) !== '' ? trim((string) $data['location_name']) : null)
+                                : null;
+
+                            $updatedCount = static::syncSessionsFromEditedRecord($record, $newStart, $newEnd, $newLocation);
 
                             Notification::make()
-                                ->title('Jam pertemuan diperbarui')
-                                ->body("Berhasil menyamakan jam pada {$updatedCount} jadwal pertemuan lainnya.")
+                                ->title('Pertemuan diperbarui')
+                                ->body("Berhasil menyamakan data pada {$updatedCount} jadwal pertemuan lainnya.")
                                 ->success()
                                 ->send();
                         }
@@ -264,9 +288,7 @@ class ScheduleResource extends Resource
 
     public static function getRelations(): array
     {
-        return [
-            //
-        ];
+        return [];
     }
 
     public static function getPages(): array
