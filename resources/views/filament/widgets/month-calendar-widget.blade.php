@@ -530,14 +530,18 @@
         'year' => ['Tahun', 'Y'],
         ];
 
-        $buildTooltip = function ($item, string $timeText, ?float $hoursOverride = null): string {
+        $formatHours = function ($hours): string {
+        return \App\Filament\Widgets\MonthCalendarWidget::formatHoursComma((float) $hours) . ' Jam';
+        };
+
+        $buildTooltip = function ($item, string $timeText, ?string $hoursLabel = null) use ($formatHours): string {
         $cat = $item->category ?? 'pribadi';
         $projectTitle = $item->project?->title ?: '-';
         $locationName = $item->location_name ?: '-';
-        $hours = $hoursOverride !== null ? $hoursOverride : $item->duration_hours;
+        $labelJam = $hoursLabel ?? $formatHours($item->duration_hours);
 
         return "• Agenda: {$item->title}\n"
-        . "• Waktu: {$timeText} ({$hours} Jam)\n"
+        . "• Waktu: {$timeText} ({$labelJam})\n"
         . "• Kategori: " . ucfirst($cat) . "\n"
         . "• Terkait Proyek / Pekerjaan: {$projectTitle}\n"
         . "• Keterangan Tempat / Link: {$locationName}";
@@ -817,7 +821,7 @@
                 $startFormatted = \Carbon\Carbon::parse($item->start_time)->format('H:i');
                 $endFormatted = \Carbon\Carbon::parse($item->start_time)->copy()->addMinutes((int) round($block['actual_hours'] * 60))->format('H:i');
                 $timeRangeLabel = "{$startFormatted} - {$endFormatted} WIB";
-                $tip = $buildTooltip($item, $timeRangeLabel, $block['actual_hours']);
+                $tip = $buildTooltip($item, $timeRangeLabel, $block['hours_label']);
                 $editUrl = $getEditUrl($item);
                 @endphp
                 <a
@@ -829,7 +833,7 @@
                     title="{{ $tip }}">
                     <div class="cal-week-block-title">{{ $startFormatted }} {{ $item->title }}</div>
                     @if ($heightPx >= 42)
-                    <div class="cal-week-block-meta">{{ $timeRangeLabel }} · {{ $block['actual_hours'] }} Jam</div>
+                    <div class="cal-week-block-meta">{{ $timeRangeLabel }} · {{ $block['hours_label'] }}</div>
                     @endif
                     @if ($heightPx >= 64 && !empty($item->location_name))
                     <div class="cal-week-block-meta">📍 {{ $item->location_name }}</div>
@@ -883,7 +887,7 @@
                         <div style="display: flex; justify-content: space-between; align-items: center;">
                             <strong>{{ $item->title }}</strong>
                             <span style="font-family: monospace; font-size: 11px;">
-                                {{ $startStr }} – {{ $endStr }} WIB ({{ $item->duration_hours }} Jam)
+                                {{ $startStr }} – {{ $endStr }} WIB ({{ $formatHours($item->duration_hours) }})
                             </span>
                         </div>
                         <div style="font-size: 11px; margin-top: 2px; opacity: 0.9;">
@@ -924,7 +928,7 @@
             $startFormatted = \Carbon\Carbon::parse($item->start_time)->format('H:i');
             $endFormatted = \Carbon\Carbon::parse($item->start_time)->copy()->addMinutes((int) round($block['actual_hours'] * 60))->format('H:i');
             $timeRangeLabel = "{$startFormatted} - {$endFormatted} WIB";
-            $tip = $buildTooltip($item, $timeRangeLabel, $block['actual_hours']);
+            $tip = $buildTooltip($item, $timeRangeLabel, $block['hours_label']);
             $editUrl = $getEditUrl($item);
             @endphp
             <a
@@ -937,7 +941,7 @@
                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
                     <strong class="cal-week-block-title">{{ $item->title }}</strong>
                     <span style="font-family: monospace; font-size: 11px; white-space: nowrap; font-weight: 700;">
-                        {{ $timeRangeLabel }} ({{ $block['actual_hours'] }} Jam)
+                        {{ $timeRangeLabel }} ({{ $block['hours_label'] }})
                     </span>
                 </div>
                 @if ($heightPx >= 44)

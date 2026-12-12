@@ -112,6 +112,30 @@ class MonthCalendarWidget extends Widget
             ->get();
     }
 
+    protected function computePrecisionHours(Schedule $item): float
+    {
+        $start = Carbon::parse($item->start_time);
+
+        if (! empty($item->end_time)) {
+            $end = Carbon::parse($item->end_time);
+            if ($end->gt($start)) {
+                return round($start->diffInMinutes($end) / 60, 2);
+            }
+        }
+
+        if (is_numeric($item->duration_hours) && (float) $item->duration_hours > 0) {
+            return round((float) $item->duration_hours, 2);
+        }
+
+        return 1.0;
+    }
+
+    public static function formatHoursComma(float $hours): string
+    {
+        $formatted = rtrim(rtrim(number_format($hours, 2, '.', ''), '0'), '.');
+        return str_replace('.', ',', $formatted !== '' ? $formatted : '0');
+    }
+
     protected function buildWeekMultiDayBars(Collection $schedules, Carbon $weekStart, Carbon $weekEnd): array
     {
         $bars = [];
@@ -160,29 +184,17 @@ class MonthCalendarWidget extends Widget
             $start = Carbon::parse($item->start_time);
             $startFloat = $start->hour + ($start->minute / 60);
 
-            $durationFromField = is_numeric($item->duration_hours) && (float) $item->duration_hours > 0
-                ? (float) $item->duration_hours
-                : 0.0;
-
-            $durationFromEnd = 0.0;
-            if (! empty($item->end_time)) {
-                $end = Carbon::parse($item->end_time);
-                if ($end->gt($start)) {
-                    $durationFromEnd = round($start->diffInMinutes($end) / 60, 2);
-                }
-            }
-
-            $rawDuration = max($durationFromField, $durationFromEnd, 1.0);
-
+            $rawDuration = $this->computePrecisionHours($item);
             $clampedStart = max($startFloat, (float) $gridStartHour);
             $clampedEnd = min($startFloat + $rawDuration, (float) $gridMaxHour);
-            $visibleDuration = max(0.5, round($clampedEnd - $clampedStart, 2));
+            $visibleDuration = max(0.25, round($clampedEnd - $clampedStart, 2));
 
             $blocks[] = [
                 'schedule'         => $item,
                 'start_hour_float' => $clampedStart,
                 'span_hours'       => $visibleDuration,
                 'actual_hours'     => $rawDuration,
+                'hours_label'      => self::formatHoursComma($rawDuration) . ' Jam',
                 'z_index'          => 3 + $index,
             ];
         }
