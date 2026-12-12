@@ -26,6 +26,34 @@ class ScheduleResource extends Resource
         return in_array($role, ['all', 'warga']);
     }
 
+    public static function computeDurationHours(mixed $startTime, mixed $endTime): float
+    {
+        if (blank($startTime) || blank($endTime)) {
+            return 0.0;
+        }
+
+        $start = Carbon::parse($startTime);
+        $end = Carbon::parse($endTime);
+
+        if ($end->lessThan($start)) {
+            $end->addDay();
+        }
+
+        return round($start->diffInMinutes($end) / 60, 2);
+    }
+
+    public static function recalculateDuration(Forms\Get $get, Forms\Set $set): void
+    {
+        $start = $get('start_time');
+        $end = $get('end_time');
+
+        if (blank($start) || blank($end)) {
+            return;
+        }
+
+        $set('duration_hours', static::computeDurationHours($start, $end));
+    }
+
     /**
      * Menghapus akhiran sesi baik format lama (" - Pertemuan ke-16")
      * maupun format baru (" ke-16" / "- ke-16").
@@ -67,6 +95,7 @@ class ScheduleResource extends Resource
         }
 
         $siblings = $query->get();
+        $siblingDuration = static::computeDurationHours($newStart, $newEnd);
 
         foreach ($siblings as $sibling) {
             if (empty($sibling->start_time)) {
@@ -90,8 +119,6 @@ class ScheduleResource extends Resource
             if ($siblingEnd->lessThan($siblingStart)) {
                 $siblingEnd->addDay();
             }
-
-            $siblingDuration = round($siblingStart->diffInMinutes($siblingEnd) / 60, 2);
 
             $payload = [
                 'start_time'     => $siblingStart,
@@ -148,20 +175,24 @@ class ScheduleResource extends Resource
                         Forms\Components\DateTimePicker::make('start_time')
                             ->required()
                             ->default(now())
+                            ->live()
+                            ->afterStateUpdated(fn($state, Forms\Get $get, Forms\Set $set) => static::recalculateDuration($get, $set))
                             ->label('Waktu Mulai'),
                         Forms\Components\DateTimePicker::make('end_time')
                             ->required()
                             ->default(now()->addHour())
+                            ->live()
+                            ->afterStateUpdated(fn($state, Forms\Get $get, Forms\Set $set) => static::recalculateDuration($get, $set))
                             ->label('Waktu Selesai'),
                         Forms\Components\TextInput::make('duration_hours')
                             ->numeric()
-                            ->step(0.05)
-                            ->minValue(0)
                             ->default(1.00)
+                            ->readOnly()
+                            ->dehydrated()
                             ->required()
                             ->suffix('Jam')
                             ->label('Estimasi Beban Waktu')
-                            ->helperText('Berapa jam waktu/tenaga yang terkuras (mendukung koma/desimal, misal: 1.5)'),
+                            ->helperText('Otomatis dihitung dari selisih Waktu Mulai dan Waktu Selesai'),
                         Forms\Components\Select::make('city_id')
                             ->relationship('city', 'name')
                             ->searchable()
@@ -235,10 +266,21 @@ class ScheduleResource extends Resource
                             ->required(),
                         Forms\Components\DateTimePicker::make('start_time')
                             ->label('Waktu Mulai')
-                            ->required(),
+                            ->required()
+                            ->live()
+                            ->afterStateUpdated(fn($state, Forms\Get $get, Forms\Set $set) => static::recalculateDuration($get, $set)),
                         Forms\Components\DateTimePicker::make('end_time')
                             ->label('Waktu Selesai')
-                            ->required(),
+                            ->required()
+                            ->live()
+                            ->afterStateUpdated(fn($state, Forms\Get $get, Forms\Set $set) => static::recalculateDuration($get, $set)),
+                        Forms\Components\TextInput::make('duration_hours')
+                            ->label('Estimasi Beban Waktu')
+                            ->numeric()
+                            ->readOnly()
+                            ->dehydrated()
+                            ->suffix('Jam')
+                            ->helperText('Otomatis dihitung dari selisih Waktu Mulai dan Waktu Selesai'),
                         Forms\Components\TextInput::make('location_name')
                             ->label('Keterangan Tempat / Link')
                             ->nullable(),
@@ -259,7 +301,7 @@ class ScheduleResource extends Resource
                             $newEnd->addDay();
                         }
 
-                        $data['duration_hours'] = round($newStart->diffInMinutes($newEnd) / 60, 2);
+                        $data['duration_hours'] = static::computeDurationHours($newStart, $newEnd);
 
                         $record->update($data);
 

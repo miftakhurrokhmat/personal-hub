@@ -73,9 +73,7 @@ class CreateSchedule extends CreateRecord
         }
 
         $offsetMinutes = $baseStart->diffInMinutes($baseEnd);
-        $durationHours = isset($data['duration_hours']) && $data['duration_hours'] !== ''
-            ? round((float) $data['duration_hours'], 2)
-            : round($offsetMinutes / 60, 2);
+        $durationHours = ScheduleResource::computeDurationHours($baseStart, $baseEnd);
 
         $occurrences = [];
         $yearEnd = $baseStart->copy()->endOfYear();
