@@ -823,15 +823,6 @@
         ];
         };
 
-        $buildTooltipText = function (array $d): string {
-        return "• Agenda: {$d['title']}\n"
-        . "• Waktu: {$d['time']}\n"
-        . "• Kalender: {$d['calendar']}\n"
-        . "• Kategori: {$d['category']}\n"
-        . "• Terkait Proyek / Pekerjaan: {$d['project']}\n"
-        . "• Keterangan Tempat / Link: {$d['location']}";
-        };
-
         $getEditUrl = function ($item): string {
         return \Illuminate\Support\Facades\Route::has('filament.admin.resources.schedules.edit')
         ? route('filament.admin.resources.schedules.edit', ['record' => $item->id])
@@ -1186,7 +1177,6 @@
                             $endStr = $item->end_time ? \Carbon\Carbon::parse($item->end_time)->format('d M H:i') : '';
                             $rangeText = $endStr ? "{$startStr} – {$endStr} WIB" : "{$startStr} WIB";
                             $tipData = $buildTooltipData($item, $rangeText, null, $evMeta);
-                            $tipText = $buildTooltipText($tipData);
                             $editUrl = $getEditUrl($item);
                             @endphp
                             <a
@@ -1195,7 +1185,6 @@
                                 rel="noopener noreferrer"
                                 style="grid-column: {{ $bar['startCol'] }} / span {{ $bar['spanCols'] }};"
                                 class="cal-span-bar {{ $pillStyle }} {{ $bar['continuesLeft'] ? 'cont-left' : '' }} {{ $bar['continuesRight'] ? 'cont-right' : '' }}"
-                                title="{{ $tipText }}"
                                 @mouseenter="showTip($event, @js($tipData))"
                                 @mousemove="moveTip($event)"
                                 @mouseleave="hideTip()">
@@ -1220,7 +1209,6 @@
                                 };
                                 $startFormatted = \Carbon\Carbon::parse($item->start_time)->format('H:i');
                                 $tipData = $buildTooltipData($item, "{$startFormatted} WIB", null, $dayData['meta'] ?? null);
-                                $tipText = $buildTooltipText($tipData);
                                 $editUrl = $getEditUrl($item);
                                 @endphp
                                 <a
@@ -1228,7 +1216,6 @@
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     class="cal-event-pill {{ $pillStyle }}"
-                                    title="{{ $tipText }}"
                                     @mouseenter="showTip($event, @js($tipData))"
                                     @mousemove="moveTip($event)"
                                     @mouseleave="hideTip()">
@@ -1303,7 +1290,6 @@
                             $endStr = $item->end_time ? \Carbon\Carbon::parse($item->end_time)->format('d M H:i') : '';
                             $rangeText = $endStr ? "{$startStr} – {$endStr} WIB" : "{$startStr} WIB";
                             $tipData = $buildTooltipData($item, $rangeText, null, $evMeta);
-                            $tipText = $buildTooltipText($tipData);
                             $editUrl = $getEditUrl($item);
                             @endphp
                             <a
@@ -1312,7 +1298,6 @@
                                 rel="noopener noreferrer"
                                 style="grid-column: {{ $bar['startCol'] }} / span {{ $bar['spanCols'] }};"
                                 class="cal-span-bar {{ $pillStyle }} {{ $bar['continuesLeft'] ? 'cont-left' : '' }} {{ $bar['continuesRight'] ? 'cont-right' : '' }}"
-                                title="{{ $tipText }}"
                                 @mouseenter="showTip($event, @js($tipData))"
                                 @mousemove="moveTip($event)"
                                 @mouseleave="hideTip()">
@@ -1355,7 +1340,6 @@
                 $endFormatted = \Carbon\Carbon::parse($item->start_time)->copy()->addMinutes((int) round($block['actual_hours'] * 60))->format('H:i');
                 $timeRangeLabel = "{$startFormatted} - {$endFormatted} WIB";
                 $tipData = $buildTooltipData($item, $timeRangeLabel, $block['hours_label'], $wDay['meta'] ?? null);
-                $tipText = $buildTooltipText($tipData);
                 $editUrl = $getEditUrl($item);
                 @endphp
                 <div
@@ -1368,8 +1352,7 @@
                         href="{{ $editUrl }}"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="cal-week-duration-block {{ $pillStyle }}"
-                        title="{{ $tipText }}">
+                        class="cal-week-duration-block {{ $pillStyle }}">
                         <div class="cal-week-block-title">{{ $startFormatted }} {{ $item->title }}</div>
                         @if ($heightPx >= 42)
                         <div class="cal-week-block-meta">{{ $startFormatted }}-{{ $endFormatted }} · {{ $block['hours_label'] }}</div>
@@ -1488,7 +1471,6 @@
             $endFormatted = \Carbon\Carbon::parse($item->start_time)->copy()->addMinutes((int) round($block['actual_hours'] * 60))->format('H:i');
             $timeRangeLabel = "{$startFormatted} - {$endFormatted} WIB";
             $tipData = $buildTooltipData($item, $timeRangeLabel, $block['hours_label'], $dayMeta ?? null);
-            $tipText = $buildTooltipText($tipData);
             $editUrl = $getEditUrl($item);
             @endphp
             <div
@@ -1503,8 +1485,7 @@
                     target="_blank"
                     rel="noopener noreferrer"
                     class="cal-week-duration-block {{ $pillStyle }}"
-                    style="padding: 6px 10px;"
-                    title="{{ $tipText }}">
+                    style="padding: 6px 10px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
                         <strong class="cal-week-block-title">{{ $item->title }}</strong>
                         <span style="font-family: monospace; font-size: 11px; white-space: nowrap; font-weight: 700;">
