@@ -150,9 +150,11 @@ class AppServiceProvider extends ServiceProvider
                     maxZoom: 18
                 });
 
-                window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+
+                window.L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+                    subdomains: 'abcd',
                     maxZoom: 19,
-                    attribution: '© OpenStreetMap'
+                    attribution: '&copy; OpenStreetMap &copy; CARTO'
                 }).addTo(this.map);
 
                 this.markers = [];
@@ -199,11 +201,11 @@ class AppServiceProvider extends ServiceProvider
             }
         };
     };
+    
 })();
 </script>
 HTML;
             }
         );
     }
-    
 }
