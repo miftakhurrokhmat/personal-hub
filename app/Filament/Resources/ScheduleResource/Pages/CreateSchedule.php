@@ -26,24 +26,17 @@ class CreateSchedule extends CreateRecord
                         Forms\Components\Select::make('repeat_type')
                             ->label('Pola Perulangan')
                             ->options([
-                                'none'         => 'Tidak berulang (1 jadwal)',
-                                'weekly'       => 'Mingguan (tiap 7 hari)',
-                                'selapan'      => 'Selapan (tiap 35 hari)',
-                                'monthly'      => 'Bulanan (tiap 1 bulan)',
-                                'weekly_count' => 'Mingguan sejumlah kali (tiap 7 hari sebanyak N kali)',
+                                'none'              => 'Tidak berulang (1 jadwal)',
+                                'weekly_year'       => 'Mingguan (tiap 7 hari dalam tahun aktif)',
+                                'weekly_next_year'  => 'Mingguan (tiap 7 hari untuk setahun ke depan)',
+                                'selapan_year'      => 'Selapan (tiap 35 hari dalam tahun aktif)',
+                                'selapan_next_year' => 'Selapan (tiap 35 hari untuk setahun ke depan)',
+                                'monthly_year'      => 'Bulanan (tiap 1 bulan dalam tahun aktif)',
+                                'monthly_next_year' => 'Bulanan (tiap 1 bulan untuk setahun ke depan)',
+                                'weekly_count'      => 'Mingguan sejumlah kali (tiap 7 hari sebanyak N kali)',
                             ])
                             ->default('none')
                             ->live(),
-
-                        Forms\Components\Select::make('repeat_scope')
-                            ->label('Rentang Waktu Perulangan')
-                            ->options([
-                                'current_year' => 'Tahun aktif (s/d 31 Desember)',
-                                'one_year'     => '1 tahun dari tanggal mulai',
-                            ])
-                            ->default('current_year')
-                            ->visible(fn(Forms\Get $get): bool => in_array($get('repeat_type'), ['weekly', 'selapan', 'monthly'], true))
-                            ->helperText('Pilih sampai akhir tahun aktif atau 1 tahun dari waktu mulai.'),
 
                         Forms\Components\TextInput::make('repeat_count')
                             ->label('Jumlah Pertemuan / Pekan (Kali)')
@@ -67,13 +60,11 @@ class CreateSchedule extends CreateRecord
     protected function handleRecordCreation(array $data): Model
     {
         $repeatType = $data['repeat_type'] ?? 'none';
-        $repeatScope = $data['repeat_scope'] ?? 'current_year';
         $repeatCount = max(1, (int) ($data['repeat_count'] ?? 1));
         $appendNumber = (bool) ($data['append_session_number'] ?? true);
 
         unset(
             $data['repeat_type'],
-            $data['repeat_scope'],
             $data['repeat_count'],
             $data['append_session_number']
         );
@@ -88,27 +79,44 @@ class CreateSchedule extends CreateRecord
         $durationHours = ScheduleResource::computeDurationHours($baseStart, $baseEnd);
 
         $occurrences = [];
-        $endBoundary = $repeatScope === 'one_year'
-            ? $baseStart->copy()->addYear()
-            : $baseStart->copy()->endOfYear();
+        $activeYearEnd = $baseStart->copy()->endOfYear();
+        $nextYearLimit = $baseStart->copy()->addYear();
 
         if ($repeatType === 'none') {
             $occurrences[] = [$baseStart->copy(), $baseEnd->copy()];
-        } elseif ($repeatType === 'weekly') {
+        } elseif ($repeatType === 'weekly_year') {
             $cursor = $baseStart->copy();
-            while ($cursor->lte($endBoundary)) {
+            while ($cursor->lte($activeYearEnd)) {
                 $occurrences[] = [$cursor->copy(), $cursor->copy()->addMinutes($offsetMinutes)];
                 $cursor->addWeek();
             }
-        } elseif ($repeatType === 'selapan') {
+        } elseif ($repeatType === 'weekly_next_year') {
             $cursor = $baseStart->copy();
-            while ($cursor->lte($endBoundary)) {
+            while ($cursor->lte($nextYearLimit)) {
+                $occurrences[] = [$cursor->copy(), $cursor->copy()->addMinutes($offsetMinutes)];
+                $cursor->addWeek();
+            }
+        } elseif ($repeatType === 'selapan_year') {
+            $cursor = $baseStart->copy();
+            while ($cursor->lte($activeYearEnd)) {
                 $occurrences[] = [$cursor->copy(), $cursor->copy()->addMinutes($offsetMinutes)];
                 $cursor->addDays(35);
             }
-        } elseif ($repeatType === 'monthly') {
+        } elseif ($repeatType === 'selapan_next_year') {
             $cursor = $baseStart->copy();
-            while ($cursor->lte($endBoundary)) {
+            while ($cursor->lte($nextYearLimit)) {
+                $occurrences[] = [$cursor->copy(), $cursor->copy()->addMinutes($offsetMinutes)];
+                $cursor->addDays(35);
+            }
+        } elseif ($repeatType === 'monthly_year') {
+            $cursor = $baseStart->copy();
+            while ($cursor->lte($activeYearEnd)) {
+                $occurrences[] = [$cursor->copy(), $cursor->copy()->addMinutes($offsetMinutes)];
+                $cursor->addMonthNoOverflow();
+            }
+        } elseif ($repeatType === 'monthly_next_year') {
+            $cursor = $baseStart->copy();
+            while ($cursor->lte($nextYearLimit)) {
                 $occurrences[] = [$cursor->copy(), $cursor->copy()->addMinutes($offsetMinutes)];
                 $cursor->addMonthNoOverflow();
             }
