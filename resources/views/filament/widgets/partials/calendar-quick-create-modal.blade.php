@@ -3,10 +3,10 @@
     x-show="modalOpen"
     x-transition.opacity.duration.150ms
     @keydown.escape.window="closeQuickModal()"
-    style="position: fixed; inset: 0; z-index: 9998; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px);">
+    style="position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 9998; width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px); box-sizing: border-box;">
     <div
         @click.outside="closeQuickModal()"
-        style="width: 100%; max-width: 460px; background: #ffffff; border-radius: 14px; box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.25); border: 1px solid #e5e7eb; overflow: hidden;">
+        style="width: 100%; max-width: 460px; margin: auto; background: #ffffff; border-radius: 14px; box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.28); border: 1px solid #e5e7eb; overflow: hidden; box-sizing: border-box;">
         <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #e5e7eb; background: #f9fafb;">
             <div style="display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; color: #111827;">
                 <span>🗓️</span>
@@ -29,7 +29,7 @@
                     x-model="form.title"
                     placeholder="Tambahkan judul kegiatan..."
                     required
-                    style="width: 100%; border: none; border-bottom: 2px solid #16a34a; padding: 6px 4px; font-size: 16px; font-weight: 600; color: #111827; outline: none; background: transparent;" />
+                    style="width: 100%; border: none; border-bottom: 2px solid #16a34a; padding: 6px 4px; font-size: 16px; font-weight: 600; color: #111827; outline: none; background: transparent; box-sizing: border-box;" />
             </div>
 
             <div style="display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 8px; background: #f9fafb; padding: 10px; border-radius: 8px; border: 1px solid #e5e7eb;">
@@ -39,7 +39,7 @@
                         type="date"
                         x-model="form.date"
                         required
-                        style="width: 100%; font-size: 12px; font-weight: 600; color: #111827; border: 1px solid #d1d5db; border-radius: 6px; padding: 4px 6px; background: #ffffff;" />
+                        style="width: 100%; font-size: 12px; font-weight: 600; color: #111827; border: 1px solid #d1d5db; border-radius: 6px; padding: 4px 6px; background: #ffffff; box-sizing: border-box;" />
                 </div>
                 <div>
                     <label style="display: block; font-size: 11px; font-weight: 600; color: #4b5563; margin-bottom: 3px;">Mulai</label>
@@ -47,7 +47,7 @@
                         type="time"
                         x-model="form.start_time"
                         required
-                        style="width: 100%; font-size: 12px; font-weight: 600; color: #111827; border: 1px solid #d1d5db; border-radius: 6px; padding: 4px 6px; background: #ffffff;" />
+                        style="width: 100%; font-size: 12px; font-weight: 600; color: #111827; border: 1px solid #d1d5db; border-radius: 6px; padding: 4px 6px; background: #ffffff; box-sizing: border-box;" />
                 </div>
                 <div>
                     <label style="display: block; font-size: 11px; font-weight: 600; color: #4b5563; margin-bottom: 3px;">Selesai</label>
@@ -55,7 +55,7 @@
                         type="time"
                         x-model="form.end_time"
                         required
-                        style="width: 100%; font-size: 12px; font-weight: 600; color: #111827; border: 1px solid #d1d5db; border-radius: 6px; padding: 4px 6px; background: #ffffff;" />
+                        style="width: 100%; font-size: 12px; font-weight: 600; color: #111827; border: 1px solid #d1d5db; border-radius: 6px; padding: 4px 6px; background: #ffffff; box-sizing: border-box;" />
                 </div>
             </div>
 
@@ -87,7 +87,7 @@
                     type="text"
                     x-model="form.location_name"
                     placeholder="Contoh: Ruang Rapat / Link Zoom..."
-                    style="width: 100%; font-size: 12.5px; border: 1px solid #d1d5db; border-radius: 7px; padding: 7px 10px; outline: none;" />
+                    style="width: 100%; font-size: 12.5px; border: 1px solid #d1d5db; border-radius: 7px; padding: 7px 10px; outline: none; box-sizing: border-box;" />
             </div>
 
             <div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 6px; border-top: 1px solid #f3f4f6;">
