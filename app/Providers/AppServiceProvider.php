@@ -23,143 +23,187 @@ class AppServiceProvider extends ServiceProvider
     {
         FilamentView::registerRenderHook(
             PanelsRenderHook::HEAD_END,
-            fn(): string => <<<'HTML'
-                <script>
-                    (function () {
-                        const createMapState = function (clients) {
-                            return {
-                                map: null,
-                                markers: [],
-                                clients: Array.isArray(clients) ? clients : [],
-                                indonesiaCenter: [-2.5489, 118.0149],
-                                indonesiaZoom: 5,
+            function (): string {
+                return <<<'HTML'
+<script>
+(function () {
+    function loadLeafletAssets() {
+        return new Promise(function (resolve) {
+            if (!document.getElementById('leaflet-css')) {
+                var link = document.createElement('link');
+                link.id = 'leaflet-css';
+                link.rel = 'stylesheet';
+                link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+                document.head.appendChild(link);
+            }
 
-                                init() {
-                                    this.loadLeaflet().then(() => {
-                                        this.$nextTick(() => this.renderMap());
-                                    });
-                                },
+            if (window.L) {
+                resolve();
+                return;
+            }
 
-                                loadLeaflet() {
-                                    return new Promise((resolve) => {
-                                        if (!document.getElementById('leaflet-css')) {
-                                            const link = document.createElement('link');
-                                            link.id = 'leaflet-css';
-                                            link.rel = 'stylesheet';
-                                            link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-                                            document.head.appendChild(link);
-                                        }
+            var existing = document.getElementById('leaflet-js');
+            if (existing) {
+                if (window.L) {
+                    resolve();
+                } else {
+                    existing.addEventListener('load', function () { resolve(); }, { once: true });
+                }
+                return;
+            }
 
-                                        if (window.L) {
-                                            resolve();
-                                            return;
-                                        }
+            var script = document.createElement('script');
+            script.id = 'leaflet-js';
+            script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+            script.onload = function () { resolve(); };
+            document.head.appendChild(script);
+        });
+    }
 
-                                        let script = document.getElementById('leaflet-js');
-                                        if (!script) {
-                                            script = document.createElement('script');
-                                            script.id = 'leaflet-js';
-                                            script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-                                            script.onload = () => resolve();
-                                            document.head.appendChild(script);
-                                        } else if (window.L) {
-                                            resolve();
-                                        } else {
-                                            script.addEventListener('load', () => resolve(), { once: true });
-                                        }
-                                    });
-                                },
+    function buildPopupNode(client) {
+        var wrap = document.createElement('div');
+        wrap.style.minWidth = '210px';
+        wrap.style.fontSize = '12px';
+        wrap.style.lineHeight = '1.45';
+        wrap.style.color = '#1f2937';
 
-                                escapeHtml(str) {
-                                    return String(str ?? '-')
-                                        .replace(/&/g, '&')
-                                        .replace(/</g, '<')
-                                        .replace(/>/g, '>')
-                                        .replace(/"/g, '"')
-                                        .replace(/'/g, ''');
-                                },
+        var title = document.createElement('div');
+        title.style.fontWeight = '700';
+        title.style.fontSize = '13px';
+        title.style.marginBottom = '4px';
+        title.style.color = '#111827';
+        title.textContent = client.name || '-';
+        wrap.appendChild(title);
 
-                                renderMap() {
-                                    const container = this.$refs.mapContainer;
-                                    if (!container || !window.L) return;
+        var rows = [
+            ['Institusi: ', client.institution],
+            ['Kategori: ', client.category],
+            ['PIC: ', client.contact_person],
+            ['Telp: ', client.phone]
+        ];
 
-                                    if (this.map) {
-                                        this.map.remove();
-                                        this.map = null;
-                                    }
+        rows.forEach(function (pair) {
+            var line = document.createElement('div');
+            var bold = document.createElement('strong');
+            bold.textContent = pair[0];
+            line.appendChild(bold);
+            line.appendChild(document.createTextNode(pair[1] || '-'));
+            wrap.appendChild(line);
+        });
 
-                                    this.map = L.map(container, {
-                                        center: this.indonesiaCenter,
-                                        zoom: this.indonesiaZoom,
-                                        minZoom: 4,
-                                        maxZoom: 18,
-                                    });
+        var coords = document.createElement('div');
+        coords.style.marginTop = '4px';
+        coords.style.fontFamily = 'monospace';
+        coords.style.fontSize = '11px';
+        coords.style.color = '#4b5563';
+        coords.textContent = client.lat + ', ' + client.lng;
+        wrap.appendChild(coords);
 
-                                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                                        maxZoom: 19,
-                                        attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>'
-                                    }).addTo(this.map);
+        if (client.edit_url) {
+            var linkWrap = document.createElement('div');
+            linkWrap.style.marginTop = '6px';
+            var anchor = document.createElement('a');
+            anchor.href = client.edit_url;
+            anchor.style.color = '#d97706';
+            anchor.style.fontWeight = '600';
+            anchor.style.textDecoration = 'underline';
+            anchor.textContent = 'Edit Client ->';
+            linkWrap.appendChild(anchor);
+            wrap.appendChild(linkWrap);
+        }
 
-                                    this.markers = [];
+        return wrap;
+    }
 
-                                    this.clients.forEach((client) => {
-                                        const marker = L.marker([client.lat, client.lng]).addTo(this.map);
+    window.clientsIndonesiaMap = function (clients) {
+        return {
+            map: null,
+            markers: [],
+            clients: Array.isArray(clients) ? clients : [],
+            indonesiaCenter: [-2.5489, 118.0149],
+            indonesiaZoom: 5,
 
-                                        const popupHtml = `
-                                            <div style="min-width: 210px; font-size: 12px; line-height: 1.45; color: #1f2937;">
-                                                <div style="font-weight: 700; font-size: 13px; margin-bottom: 4px; color: #111827;">
-                                                    ${this.escapeHtml(client.name)}
-                                                </div>
-                                                <div><strong>Institusi:</strong> ${this.escapeHtml(client.institution)}</div>
-                                                <div><strong>Kategori:</strong> ${this.escapeHtml(client.category)}</div>
-                                                <div><strong>PIC:</strong> ${this.escapeHtml(client.contact_person)}</div>
-                                                <div><strong>Telp:</strong> ${this.escapeHtml(client.phone)}</div>
-                                                <div style="margin-top: 4px; font-family: monospace; font-size: 11px; color: #4b5563;">
-                                                    ${this.escapeHtml(client.lat)}, ${this.escapeHtml(client.lng)}
-                                                </div>
-                                                <div style="margin-top: 6px;">
-                                                    <a href="${this.escapeHtml(client.edit_url)}" style="color: #d97706; font-weight: 600; text-decoration: underline;">
-                                                        Edit Client →
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        `;
+            init: function () {
+                var self = this;
+                loadLeafletAssets().then(function () {
+                    self.$nextTick(function () {
+                        self.renderMap();
+                    });
+                });
+            },
 
-                                        marker.bindPopup(popupHtml);
-                                        this.markers.push(marker);
-                                    });
+            renderMap: function () {
+                var container = this.$refs.mapContainer;
+                if (!container || !window.L) {
+                    return;
+                }
 
-                                    this.fitAllMarkers();
-                                    setTimeout(() => this.map && this.map.invalidateSize(), 250);
-                                },
+                if (this.map) {
+                    this.map.remove();
+                    this.map = null;
+                }
 
-                                fitAllMarkers() {
-                                    if (!this.map) return;
-                                    if (this.markers.length > 0) {
-                                        const group = L.featureGroup(this.markers);
-                                        this.map.fitBounds(group.getBounds().pad(0.25), { maxZoom: 13 });
-                                    } else {
-                                        this.map.setView(this.indonesiaCenter, this.indonesiaZoom);
-                                    }
-                                },
+                this.map = window.L.map(container, {
+                    center: this.indonesiaCenter,
+                    zoom: this.indonesiaZoom,
+                    minZoom: 4,
+                    maxZoom: 18
+                });
 
-                                focusIndonesia() {
-                                    if (!this.map) return;
-                                    this.map.setView(this.indonesiaCenter, this.indonesiaZoom);
-                                }
-                            };
-                        };
+                window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '© OpenStreetMap'
+                }).addTo(this.map);
 
-                        window.clientsIndonesiaMap = createMapState;
+                this.markers = [];
 
-                        document.addEventListener('alpine:init', () => {
-                            if (window.Alpine && typeof window.Alpine.data === 'function') {
-                                window.Alpine.data('clientsIndonesiaMap', createMapState);
-                            }
-                        });
-                    })();
-                </script>
-            HTML
+                var self = this;
+                this.clients.forEach(function (client) {
+                    var lat = parseFloat(client.lat);
+                    var lng = parseFloat(client.lng);
+                    if (Number.isNaN(lat) || Number.isNaN(lng)) {
+                        return;
+                    }
+
+                    var marker = window.L.marker([lat, lng]).addTo(self.map);
+                    marker.bindPopup(buildPopupNode(client));
+                    self.markers.push(marker);
+                });
+
+                this.fitAllMarkers();
+
+                setTimeout(function () {
+                    if (self.map) {
+                        self.map.invalidateSize();
+                    }
+                }, 250);
+            },
+
+            fitAllMarkers: function () {
+                if (!this.map) {
+                    return;
+                }
+                if (this.markers.length > 0) {
+                    var group = window.L.featureGroup(this.markers);
+                    this.map.fitBounds(group.getBounds().pad(0.25), { maxZoom: 13 });
+                } else {
+                    this.map.setView(this.indonesiaCenter, this.indonesiaZoom);
+                }
+            },
+
+            focusIndonesia: function () {
+                if (!this.map) {
+                    return;
+                }
+                this.map.setView(this.indonesiaCenter, this.indonesiaZoom);
+            }
+        };
+    };
+})();
+</script>
+HTML;
+            }
         );
     }
+    
 }
