@@ -650,6 +650,18 @@
                 margin-bottom: 6px;
             }
 
+            .cal-mini-sub {
+                text-align: center;
+                font-size: 10px;
+                font-weight: 600;
+                color: #047857;
+                margin-top: -4px;
+                margin-bottom: 6px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
             .cal-mini-grid {
                 display: grid;
                 grid-template-columns: repeat(7, 1fr);
@@ -666,7 +678,8 @@
 
             .cal-mini-day {
                 position: relative;
-                height: 26px;
+                min-height: 30px;
+                padding: 2px 0;
                 display: flex;
                 flex-direction: column;
                 align-items: center;
@@ -693,16 +706,61 @@
                 font-weight: 700;
             }
 
+            .cal-mini-day.has-hijri-1 {
+                outline: 1px solid #10b981;
+                background: #ecfdf5;
+            }
+
+            .cal-mini-day.today.has-hijri-1 {
+                background: #f59e0b;
+                outline: none;
+            }
+
+            .cal-mini-pasaran {
+                font-size: 8px;
+                font-weight: 700;
+                line-height: 1;
+                color: #b45309;
+                margin-top: 1px;
+            }
+
+            .cal-mini-day.today .cal-mini-pasaran {
+                color: #fffbeb;
+            }
+
+            .cal-mini-dots {
+                display: inline-flex;
+                align-items: center;
+                gap: 2px;
+                margin-top: 1px;
+            }
+
             .cal-mini-dot {
                 width: 4px;
                 height: 4px;
                 border-radius: 50%;
                 background: #2563eb;
-                margin-top: 1px;
             }
 
-            .cal-mini-day.today .cal-mini-dot {
+            .cal-mini-dot-hijri {
+                width: 4px;
+                height: 4px;
+                border-radius: 50%;
+                background: #10b981;
+            }
+
+            .cal-mini-day.today .cal-mini-dot,
+            .cal-mini-day.today .cal-mini-dot-hijri {
                 background: #ffffff;
+            }
+
+            .cal-year-legend {
+                margin-top: 10px;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 12px;
+                font-size: 11px;
+                color: #6b7280;
             }
         </style>
 
@@ -720,6 +778,15 @@
         'keluarga' => ['label' => '👨‍👩‍👧‍👦 Agenda Keluarga', 'color' => '#d97706'],
         'pribadi' => ['label' => '☕ Waktu Pribadi', 'color' => '#6b7280'],
         ];
+
+        $pasaranCode = fn (?string $p): string => match ($p) {
+        'Legi' => 'L',
+        'Pahing' => 'P',
+        'Pon' => 'Po',
+        'Wage' => 'W',
+        'Kliwon' => 'K',
+        default => '',
+        };
 
         $formatHours = function ($hours): string {
         return \App\Filament\Widgets\MonthCalendarWidget::formatHoursComma((float) $hours) . ' Jam';
@@ -1356,8 +1423,26 @@
         @elseif ($viewMode === 'year')
         <div class="cal-year-grid">
             @foreach ($yearMonths as $mBlock)
+            @php
+            $hijriMonthsInBlock = collect($mBlock['cells'])
+            ->filter(fn ($c) => $c['isCurrentMonth'] && ! empty($c['meta']['hijri_month']))
+            ->map(fn ($c) => $c['meta']['hijri_month'])
+            ->unique()
+            ->values();
+
+            $hijriYearInBlock = collect($mBlock['cells'])
+            ->first(fn ($c) => $c['isCurrentMonth'] && ! empty($c['meta']['hijri_year']))['meta']['hijri_year'] ?? '';
+
+            $monthHijriSummary = $hijriMonthsInBlock->isNotEmpty()
+            ? $hijriMonthsInBlock->implode(' – ') . ($hijriYearInBlock ? " {$hijriYearInBlock} H" : '')
+            : '';
+            @endphp
             <div class="cal-mini-card">
                 <div class="cal-mini-title">{{ $mBlock['monthName'] }}</div>
+                @if ($showHijri && $monthHijriSummary !== '')
+                <div class="cal-mini-sub" title="{{ $monthHijriSummary }}">{{ $monthHijriSummary }}</div>
+                @endif
+
                 <div class="cal-mini-grid">
                     <span class="cal-mini-head">S</span>
                     <span class="cal-mini-head">S</span>
@@ -1369,26 +1454,52 @@
 
                     @foreach ($mBlock['cells'] as $miniCell)
                     @php
+                    $mMeta = $miniCell['meta'] ?? null;
+                    $isHijriFirst = (string) ($mMeta['hijri_day'] ?? '') === '1';
+
                     $miniClass = 'cal-mini-day';
                     if (! $miniCell['isCurrentMonth']) $miniClass .= ' muted';
                     if ($miniCell['isToday']) $miniClass .= ' today';
-                    $mMetaText = $formatDateMeta($miniCell['meta'] ?? null);
-                    $miniTitle = "{$miniCell['date']}" . ($mMetaText ? " • {$mMetaText}" : '') . " ({$miniCell['eventCount']} agenda)";
+                    if ($showHijri && $isHijriFirst && $miniCell['isCurrentMonth']) $miniClass .= ' has-hijri-1';
+
+                    $mMetaText = $formatDateMeta($mMeta);
+                    $miniTitle = "{$miniCell['date']}"
+                    . ($mMetaText ? " • {$mMetaText}" : '')
+                    . ($isHijriFirst && $showHijri ? " (Awal Bulan Hijriah)" : '')
+                    . " ({$miniCell['eventCount']} agenda)";
                     @endphp
                     <button
                         type="button"
                         wire:click="openDay('{{ $miniCell['date'] }}')"
                         title="{{ $miniTitle }}"
                         class="{{ $miniClass }}">
-                        <span>{{ $miniCell['dayNumber'] }}</span>
-                        @if ($miniCell['eventCount'] > 0)
-                        <span class="cal-mini-dot"></span>
+                        <span style="line-height: 1.05;">{{ $miniCell['dayNumber'] }}</span>
+
+                        @if ($showJavanese && $miniCell['isCurrentMonth'] && ! empty($mMeta['pasaran']))
+                        <span class="cal-mini-pasaran">{{ $pasaranCode($mMeta['pasaran']) }}</span>
+                        @endif
+
+                        @if ($miniCell['eventCount'] > 0 || ($showHijri && $isHijriFirst && $miniCell['isCurrentMonth']))
+                        <span class="cal-mini-dots">
+                            @if ($miniCell['eventCount'] > 0)
+                            <span class="cal-mini-dot"></span>
+                            @endif
+                            @if ($showHijri && $isHijriFirst && $miniCell['isCurrentMonth'])
+                            <span class="cal-mini-dot-hijri"></span>
+                            @endif
+                        </span>
                         @endif
                     </button>
                     @endforeach
                 </div>
             </div>
             @endforeach
+        </div>
+
+        <div class="cal-year-legend">
+            <span><strong>Pasaran:</strong> L = Legi · P = Pahing · Po = Pon · W = Wage · K = Kliwon</span>
+            <span>• <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#2563eb;"></span> Ada agenda</span>
+            <span>• <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#10b981;"></span> / bingkai hijau = Awal bulan Hijriah</span>
         </div>
         @endif
         </div>
