@@ -155,11 +155,13 @@ class ScheduleResource extends Resource
                             ->label('Waktu Selesai'),
                         Forms\Components\TextInput::make('duration_hours')
                             ->numeric()
-                            ->default(1)
+                            ->step(0.05)
+                            ->minValue(0)
+                            ->default(1.00)
                             ->required()
                             ->suffix('Jam')
                             ->label('Estimasi Beban Waktu')
-                            ->helperText('Berapa jam waktu/tenaga yang terkuras untuk agenda ini'),
+                            ->helperText('Berapa jam waktu/tenaga yang terkuras (mendukung koma/desimal, misal: 1.5)'),
                         Forms\Components\Select::make('city_id')
                             ->relationship('city', 'name')
                             ->searchable()
