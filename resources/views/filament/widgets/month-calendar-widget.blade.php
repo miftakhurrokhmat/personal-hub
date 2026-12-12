@@ -39,6 +39,7 @@
                 border-top: 1px solid #d1d5db;
                 border-left: 1px solid #d1d5db;
                 background: #ffffff;
+                overflow: hidden;
             }
 
             .cal-month-header-row {
@@ -56,11 +57,13 @@
                 padding: 8px 4px;
                 border-right: 1px solid #d1d5db;
                 border-bottom: 1px solid #d1d5db;
+                min-width: 0;
             }
 
             .cal-week-row {
                 position: relative;
                 min-height: 112px;
+                overflow: hidden;
             }
 
             .cal-week-bg-grid {
@@ -75,6 +78,7 @@
                 border-right: 1px solid #d1d5db;
                 border-bottom: 1px solid #d1d5db;
                 background-color: #ffffff;
+                min-width: 0;
             }
 
             .cal-bg-cell.other-month {
@@ -89,6 +93,7 @@
                 position: relative;
                 z-index: 2;
                 padding-bottom: 6px;
+                min-width: 0;
             }
 
             .cal-date-num-row {
@@ -98,6 +103,7 @@
 
             .cal-date-num-cell {
                 padding: 6px 6px 2px 6px;
+                min-width: 0;
             }
 
             .cal-date-num-cell.other-month {
@@ -148,6 +154,10 @@
                 overflow: hidden;
                 text-overflow: ellipsis;
                 cursor: pointer;
+                min-width: 0;
+                max-width: calc(100% - 6px);
+                text-decoration: none;
+                box-sizing: border-box;
             }
 
             .cal-span-bar.cont-left {
@@ -172,6 +182,8 @@
                 display: flex;
                 flex-direction: column;
                 gap: 3px;
+                min-width: 0;
+                overflow: hidden;
             }
 
             .cal-single-cell.other-month {
@@ -180,6 +192,8 @@
 
             .cal-event-pill {
                 display: block;
+                width: 100%;
+                max-width: 100%;
                 padding: 2px 6px;
                 font-size: 11px;
                 line-height: 1.3;
@@ -189,6 +203,9 @@
                 text-overflow: ellipsis;
                 cursor: pointer;
                 text-align: left;
+                text-decoration: none;
+                box-sizing: border-box;
+                min-width: 0;
             }
 
             /* Warna Kategori */
@@ -315,6 +332,7 @@
                 border-bottom: 1px solid #e5e7eb;
                 padding: 3px;
                 background: #ffffff;
+                overflow: hidden;
             }
 
             .cal-week-slot.today {
@@ -339,10 +357,12 @@
             }
 
             .cal-day-card {
+                display: block;
                 padding: 6px 10px;
                 border-radius: 6px;
                 margin-bottom: 6px;
                 font-size: 12px;
+                text-decoration: none;
             }
 
             /* Year View (12 Mini Calendars) */
@@ -442,6 +462,24 @@
         'month' => ['Bulan', 'M'],
         'year' => ['Tahun', 'Y'],
         ];
+
+        $buildTooltip = function ($item, string $timeText): string {
+        $cat = $item->category ?? 'pribadi';
+        $projectTitle = $item->project?->title ?: '-';
+        $locationName = $item->location_name ?: '-';
+
+        return "• Agenda: {$item->title}\n"
+        . "• Waktu: {$timeText} ({$item->duration_hours} Jam)\n"
+        . "• Kategori: " . ucfirst($cat) . "\n"
+        . "• Terkait Proyek / Pekerjaan: {$projectTitle}\n"
+        . "• Keterangan Tempat / Link: {$locationName}";
+        };
+
+        $getEditUrl = function ($item): string {
+        return \Illuminate\Support\Facades\Route::has('filament.admin.resources.schedules.edit')
+        ? route('filament.admin.resources.schedules.edit', ['record' => $item->id])
+        : url("/admin/schedules/{$item->id}/edit");
+        };
         @endphp
 
         <div
@@ -472,15 +510,12 @@
                 </div>
 
                 <div style="display: flex; align-items: center; gap: 6px;">
-                    {{-- 1. Tombol Hari Ini --}}
                     <x-filament::button wire:click="goToToday" size="xs" color="gray" title="Kembali ke Hari Ini (T)">
                         Hari Ini
                     </x-filament::button>
 
-                    {{-- 2. Tombol Prev (<) --}}
                     <x-filament::button wire:click="prevPeriod" size="xs" color="gray" icon="heroicon-m-chevron-left" title="Periode Sebelumnya" />
 
-                    {{-- 3. Dropdown Switcher: Hari (D) / Minggu (W) / Bulan (M) / Tahun (Y) --}}
                     <div class="cal-view-dropdown">
                         <button type="button" class="cal-view-btn" @click="openViewMenu = !openViewMenu">
                             <span>{{ $modeOptions[$viewMode][0] }}</span>
@@ -506,7 +541,6 @@
                         </div>
                     </div>
 
-                    {{-- 4. Tombol Next (>) --}}
                     <x-filament::button wire:click="nextPeriod" size="xs" color="gray" icon="heroicon-m-chevron-right" title="Periode Berikutnya" />
                 </div>
             </div>
@@ -559,7 +593,7 @@
                             @endforeach
                         </div>
 
-                        {{-- Baris Event Multi-Hari Membentang (Misal: Training 9 - 11 Nov) --}}
+                        {{-- Baris Event Multi-Hari Membentang --}}
                         @if (! empty($week['multiDayBars']))
                         <div class="cal-span-grid">
                             @foreach ($week['multiDayBars'] as $bar)
@@ -574,18 +608,20 @@
                             };
                             $startStr = \Carbon\Carbon::parse($item->start_time)->format('d M H:i');
                             $endStr = $item->end_time ? \Carbon\Carbon::parse($item->end_time)->format('d M H:i') : '';
-                            $tip = "• Agenda: {$item->title}\n• Rentang: {$startStr} – {$endStr} WIB ({$item->duration_hours} Jam)\n• Kategori: " . ucfirst($cat);
-                            if (!empty($item->location_name)) {
-                            $tip .= "\n• Lokasi: {$item->location_name}";
-                            }
+                            $rangeText = $endStr ? "{$startStr} – {$endStr} WIB" : "{$startStr} WIB";
+                            $tip = $buildTooltip($item, $rangeText);
+                            $editUrl = $getEditUrl($item);
                             @endphp
-                            <div
+                            <a
+                                href="{{ $editUrl }}"
+                                target="_blank"
+                                rel="noopener noreferrer"
                                 style="grid-column: {{ $bar['startCol'] }} / span {{ $bar['spanCols'] }};"
                                 class="cal-span-bar {{ $pillStyle }} {{ $bar['continuesLeft'] ? 'cont-left' : '' }} {{ $bar['continuesRight'] ? 'cont-right' : '' }}"
                                 title="{{ $tip }}">
                                 <span>{{ \Carbon\Carbon::parse($item->start_time)->format('H:i') }}</span>
-                                <span>{{ $item->title }}</span>
-                            </div>
+                                <span style="overflow: hidden; text-overflow: ellipsis;">{{ $item->title }}</span>
+                            </a>
                             @endforeach
                         </div>
                         @endif
@@ -604,14 +640,17 @@
                                 default => 'cal-cat-personal',
                                 };
                                 $startFormatted = \Carbon\Carbon::parse($item->start_time)->format('H:i');
-                                $tip = "• Agenda: {$item->title}\n• Waktu: {$startFormatted} WIB ({$item->duration_hours} Jam)\n• Kategori: " . ucfirst($cat);
-                                if (!empty($item->location_name)) {
-                                $tip .= "\n• Lokasi: {$item->location_name}";
-                                }
+                                $tip = $buildTooltip($item, "{$startFormatted} WIB");
+                                $editUrl = $getEditUrl($item);
                                 @endphp
-                                <div class="cal-event-pill {{ $pillStyle }}" title="{{ $tip }}">
+                                <a
+                                    href="{{ $editUrl }}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="cal-event-pill {{ $pillStyle }}"
+                                    title="{{ $tip }}">
                                     <strong>{{ $startFormatted }}</strong> {{ $item->title }}
-                                </div>
+                                </a>
                                 @endforeach
                             </div>
                             @endforeach
@@ -641,7 +680,6 @@
                     </tr>
                 </thead>
                 <tbody>
-                    {{-- Baris Khusus Event Multi-Hari Membentang --}}
                     @if (! empty($multiDayBars))
                     <tr>
                         <td class="cal-hour-col" style="font-size: 10px; font-weight: 700;">Multi-Hari</td>
@@ -659,22 +697,26 @@
                                 };
                                 $startStr = \Carbon\Carbon::parse($item->start_time)->format('d M H:i');
                                 $endStr = $item->end_time ? \Carbon\Carbon::parse($item->end_time)->format('d M H:i') : '';
-                                $tip = "• Agenda: {$item->title}\n• Rentang: {$startStr} – {$endStr} WIB ({$item->duration_hours} Jam)";
+                                $rangeText = $endStr ? "{$startStr} – {$endStr} WIB" : "{$startStr} WIB";
+                                $tip = $buildTooltip($item, $rangeText);
+                                $editUrl = $getEditUrl($item);
                                 @endphp
-                                <div
+                                <a
+                                    href="{{ $editUrl }}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
                                     style="grid-column: {{ $bar['startCol'] }} / span {{ $bar['spanCols'] }};"
                                     class="cal-span-bar {{ $pillStyle }} {{ $bar['continuesLeft'] ? 'cont-left' : '' }} {{ $bar['continuesRight'] ? 'cont-right' : '' }}"
                                     title="{{ $tip }}">
                                     <span>{{ \Carbon\Carbon::parse($item->start_time)->format('H:i') }}</span>
-                                    <span>{{ $item->title }}</span>
-                                </div>
+                                    <span style="overflow: hidden; text-overflow: ellipsis;">{{ $item->title }}</span>
+                                </a>
                                 @endforeach
                             </div>
                         </td>
                     </tr>
                     @endif
 
-                    {{-- Slot Jam Harian --}}
                     @for ($hour = 6; $hour <= 22; $hour++)
                         @php $hourStr=str_pad($hour, 2, '0' , STR_PAD_LEFT); @endphp
                         <tr>
@@ -696,14 +738,18 @@
                             default => 'cal-cat-personal',
                             };
                             $startFormatted = \Carbon\Carbon::parse($item->start_time)->format('H:i');
-                            $tip = "• Agenda: {$item->title}\n• Waktu: {$startFormatted} WIB ({$item->duration_hours} Jam)";
-                            if (!empty($item->location_name)) {
-                            $tip .= "\n• Lokasi: {$item->location_name}";
-                            }
+                            $tip = $buildTooltip($item, "{$startFormatted} WIB");
+                            $editUrl = $getEditUrl($item);
                             @endphp
-                            <div class="cal-event-pill {{ $pillStyle }}" style="margin-bottom: 3px;" title="{{ $tip }}">
+                            <a
+                                href="{{ $editUrl }}"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="cal-event-pill {{ $pillStyle }}"
+                                style="margin-bottom: 3px;"
+                                title="{{ $tip }}">
                                 <strong>{{ $startFormatted }}</strong> {{ $item->title }}
-                            </div>
+                            </a>
                             @endforeach
                         </td>
                         @endforeach
@@ -726,7 +772,6 @@
                     </tr>
                 </thead>
                 <tbody>
-                    {{-- Banner Event Multi-Hari yang Sedang Berlangsung di Tanggal Ini --}}
                     @if ($multiDaySchedules->isNotEmpty())
                     <tr>
                         <td class="cal-hour-col" style="font-size: 10px; font-weight: 700;">Multi-Hari</td>
@@ -742,20 +787,28 @@
                             };
                             $startStr = \Carbon\Carbon::parse($item->start_time)->format('d M H:i');
                             $endStr = $item->end_time ? \Carbon\Carbon::parse($item->end_time)->format('d M H:i') : '';
+                            $editUrl = $getEditUrl($item);
                             @endphp
-                            <div class="cal-day-card {{ $pillStyle }}">
+                            <a
+                                href="{{ $editUrl }}"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="cal-day-card {{ $pillStyle }}">
                                 <div style="display: flex; justify-content: space-between; align-items: center;">
                                     <strong>{{ $item->title }}</strong>
                                     <span style="font-family: monospace; font-size: 11px;">
                                         {{ $startStr }} – {{ $endStr }} WIB ({{ $item->duration_hours }} Jam)
                                     </span>
                                 </div>
-                                @if (!empty($item->location_name))
-                                <div style="font-size: 11px; margin-top: 2px; opacity: 0.85;">
-                                    📍 {{ $item->location_name }}
+                                <div style="font-size: 11px; margin-top: 2px; opacity: 0.9;">
+                                    📁 Proyek: {{ $item->project?->title ?: '-' }}
+                                    @if (!empty($item->location_name))
+                                    · 📍 {{ $item->location_name }}
+                                    @else
+                                    · 📍 -
+                                    @endif
                                 </div>
-                                @endif
-                            </div>
+                            </a>
                             @endforeach
                         </td>
                     </tr>
@@ -779,20 +832,28 @@
                                 default => 'cal-cat-personal',
                                 };
                                 $startFormatted = \Carbon\Carbon::parse($item->start_time)->format('H:i');
+                                $editUrl = $getEditUrl($item);
                                 @endphp
-                                <div class="cal-day-card {{ $pillStyle }}">
+                                <a
+                                    href="{{ $editUrl }}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="cal-day-card {{ $pillStyle }}">
                                     <div style="display: flex; justify-content: space-between; align-items: center;">
                                         <strong>{{ $item->title }}</strong>
                                         <span style="font-family: monospace; font-size: 11px;">
                                             {{ $startFormatted }} WIB ({{ $item->duration_hours }} Jam)
                                         </span>
                                     </div>
-                                    @if (!empty($item->location_name))
-                                    <div style="font-size: 11px; margin-top: 2px; opacity: 0.85;">
-                                        📍 {{ $item->location_name }}
+                                    <div style="font-size: 11px; margin-top: 2px; opacity: 0.9;">
+                                        📁 Proyek: {{ $item->project?->title ?: '-' }}
+                                        @if (!empty($item->location_name))
+                                        · 📍 {{ $item->location_name }}
+                                        @else
+                                        · 📍 -
+                                        @endif
                                     </div>
-                                    @endif
-                                </div>
+                                </a>
                                 @endforeach
                             </td>
                         </tr>

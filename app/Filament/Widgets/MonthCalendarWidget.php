@@ -105,6 +105,7 @@ class MonthCalendarWidget extends Widget
         $rangeEnd = $end->copy()->endOfDay();
 
         return Schedule::query()
+            ->with('project')
             ->where('start_time', '<=', $rangeEnd)
             ->whereRaw('COALESCE(end_time, start_time) >= ?', [$rangeStart])
             ->orderBy('start_time', 'asc')
