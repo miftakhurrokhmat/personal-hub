@@ -20,10 +20,54 @@
             .cal-legend-bar {
                 display: flex;
                 flex-wrap: wrap;
-                gap: 14px;
+                align-items: center;
+                gap: 10px;
                 margin-bottom: 12px;
                 font-size: 12px;
                 color: #4b5563;
+            }
+
+            .cal-filter-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                padding: 3px 10px;
+                border-radius: 9999px;
+                border: 1px solid #d1d5db;
+                background: #ffffff;
+                color: #374151;
+                font-size: 12px;
+                cursor: pointer;
+                transition: all 0.15s ease;
+            }
+
+            .cal-filter-pill.inactive {
+                opacity: 0.45;
+                text-decoration: line-through;
+                background: #f3f4f6;
+            }
+
+            .cal-layer-btn {
+                padding: 4px 10px;
+                font-size: 11px;
+                font-weight: 700;
+                border-radius: 7px;
+                border: 1px solid #d1d5db;
+                background: #ffffff;
+                color: #6b7280;
+                cursor: pointer;
+            }
+
+            .cal-layer-btn.active-jawa {
+                background: #fef3c7;
+                color: #b45309;
+                border-color: #f59e0b;
+            }
+
+            .cal-layer-btn.active-hijri {
+                background: #ecfdf5;
+                color: #047857;
+                border-color: #10b981;
             }
 
             .cal-dot-mark {
@@ -31,7 +75,6 @@
                 width: 8px;
                 height: 8px;
                 border-radius: 50%;
-                margin-right: 4px;
             }
 
             /* Month Grid Berbasis CSS Grid agar Bar Multi-Hari Membentang Lurus Ala Google Calendar */
@@ -62,7 +105,7 @@
 
             .cal-week-row {
                 position: relative;
-                min-height: 112px;
+                min-height: 116px;
                 overflow: hidden;
             }
 
@@ -102,12 +145,16 @@
             }
 
             .cal-date-num-cell {
-                padding: 6px 6px 2px 6px;
+                padding: 5px 6px 2px 6px;
                 min-width: 0;
+                display: flex;
+                align-items: flex-start;
+                justify-content: space-between;
+                gap: 4px;
             }
 
             .cal-date-num-cell.other-month {
-                opacity: 0.45;
+                opacity: 0.5;
             }
 
             .cal-num {
@@ -121,6 +168,7 @@
                 height: 22px;
                 cursor: pointer;
                 border-radius: 9999px;
+                flex-shrink: 0;
             }
 
             .cal-num:hover {
@@ -130,6 +178,32 @@
             .cal-num-active {
                 background-color: #f59e0b !important;
                 color: #ffffff !important;
+            }
+
+            .cal-cell-meta {
+                text-align: right;
+                line-height: 1.15;
+                min-width: 0;
+            }
+
+            .cal-pasaran-tag {
+                display: block;
+                font-size: 10px;
+                font-weight: 700;
+                color: #b45309;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .cal-hijri-tag {
+                display: block;
+                font-size: 9.5px;
+                font-weight: 600;
+                color: #047857;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
             }
 
             /* Bar Membentang Multi-Hari (Spanning Bar Ala Google Calendar) */
@@ -187,7 +261,7 @@
             }
 
             .cal-single-cell.other-month {
-                opacity: 0.45;
+                opacity: 0.5;
             }
 
             .cal-event-pill {
@@ -317,14 +391,14 @@
 
             .cal-week-head-grid {
                 display: grid;
-                grid-template-columns: 64px repeat(7, minmax(120px, 1fr));
+                grid-template-columns: 64px repeat(7, minmax(125px, 1fr));
                 background: #f3f4f6;
             }
 
             .cal-week-body-grid {
                 --hour-px: 48px;
                 display: grid;
-                grid-template-columns: 64px repeat(7, minmax(120px, 1fr));
+                grid-template-columns: 64px repeat(7, minmax(125px, 1fr));
                 position: relative;
             }
 
@@ -420,7 +494,7 @@
             .cal-custom-tooltip {
                 position: fixed;
                 z-index: 9999;
-                width: 296px;
+                width: 305px;
                 max-width: calc(100vw - 24px);
                 background: #111827;
                 color: #f9fafb;
@@ -562,15 +636,37 @@
         'year' => ['Tahun', 'Y'],
         ];
 
+        $categoryFilters = [
+        'pekerjaan' => ['label' => '💼 Pekerjaan (Kampus / IT / Asesor)', 'color' => '#2563eb'],
+        'desa' => ['label' => '🌾 Kegiatan Warga Desa', 'color' => '#059669'],
+        'keluarga' => ['label' => '👨‍👩‍👧‍👦 Agenda Keluarga', 'color' => '#d97706'],
+        'pribadi' => ['label' => '☕ Waktu Pribadi', 'color' => '#6b7280'],
+        ];
+
         $formatHours = function ($hours): string {
         return \App\Filament\Widgets\MonthCalendarWidget::formatHoursComma((float) $hours) . ' Jam';
         };
 
-        $buildTooltipData = function ($item, string $timeText, ?string $hoursLabel = null) use ($formatHours): array {
-        $cat = $item->category ?? 'pribadi';
+        $formatDateMeta = function (?array $meta) use ($showJavanese, $showHijri): string {
+        if (! $meta) {
+        return '';
+        }
+        $parts = [];
+        if ($showJavanese && ! empty($meta['weton'])) {
+        $parts[] = $meta['weton'];
+        }
+        if ($showHijri && ! empty($meta['hijri_full'])) {
+        $parts[] = $meta['hijri_full'];
+        }
+        return implode(' • ', $parts);
+        };
+
+        $buildTooltipData = function ($item, string $timeText, ?string $hoursLabel = null, ?array $meta = null) use ($formatHours, $formatDateMeta): array {
+        $cat = $item->category ?: 'pribadi';
         $projectTitle = $item->project?->title ?: '-';
         $locationName = $item->location_name ?: '-';
         $labelJam = $hoursLabel ?? $formatHours($item->duration_hours);
+        $metaText = $formatDateMeta($meta) ?: '-';
 
         return [
         'title' => $item->title,
@@ -578,12 +674,14 @@
         'category' => ucfirst($cat),
         'project' => $projectTitle,
         'location' => $locationName,
+        'calendar' => $metaText,
         ];
         };
 
         $buildTooltipText = function (array $d): string {
         return "• Agenda: {$d['title']}\n"
         . "• Waktu: {$d['time']}\n"
+        . "• Kalender: {$d['calendar']}\n"
         . "• Kategori: {$d['category']}\n"
         . "• Terkait Proyek / Pekerjaan: {$d['project']}\n"
         . "• Keterangan Tempat / Link: {$d['location']}";
@@ -594,6 +692,9 @@
         ? route('filament.admin.resources.schedules.edit', ['record' => $item->id])
         : url("/admin/schedules/{$item->id}/edit");
         };
+
+        $activeDateMeta = $calendarMeta[$currentDate] ?? null;
+        $activeDateSummary = $formatDateMeta($activeDateMeta);
         @endphp
 
         <div
@@ -606,14 +707,15 @@
                     y: 0,
                     title: '',
                     time: '',
+                    calendar: '',
                     category: '',
                     project: '',
                     location: ''
                 },
                 showTip(e, payload) {
                     const pad = 14;
-                    const tipW = 296;
-                    const tipH = 135;
+                    const tipW = 305;
+                    const tipH = 155;
                     let x = e.clientX + pad;
                     let y = e.clientY + pad;
 
@@ -634,8 +736,8 @@
                 moveTip(e) {
                     if (!this.hoverTip.visible) return;
                     const pad = 14;
-                    const tipW = 296;
-                    const tipH = 135;
+                    const tipW = 305;
+                    const tipH = 155;
                     let x = e.clientX + pad;
                     let y = e.clientY + pad;
 
@@ -675,12 +777,13 @@
                 :style="`left: ${hoverTip.x}px; top: ${hoverTip.y}px;`">
                 <div class="cal-custom-tooltip-row"><strong>• Agenda:</strong> <span x-text="hoverTip.title"></span></div>
                 <div class="cal-custom-tooltip-row"><strong>• Waktu:</strong> <span x-text="hoverTip.time"></span></div>
+                <div class="cal-custom-tooltip-row"><strong>• Kalender:</strong> <span x-text="hoverTip.calendar"></span></div>
                 <div class="cal-custom-tooltip-row"><strong>• Kategori:</strong> <span x-text="hoverTip.category"></span></div>
                 <div class="cal-custom-tooltip-row"><strong>• Proyek / Pekerjaan:</strong> <span x-text="hoverTip.project"></span></div>
                 <div class="cal-custom-tooltip-row"><strong>• Tempat / Link:</strong> <span x-text="hoverTip.location"></span></div>
             </div>
 
-            {{-- Toolbar Navigasi & Switcher Mode: [Hari Ini] [<] (Dropdown) [>] --}}
+            {{-- Toolbar Navigasi, Layer Kalender & Switcher Mode --}}
             <div class="cal-nav-bar">
                 <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                     <span style="font-size: 20px;">🗓️</span>
@@ -688,9 +791,30 @@
                     <span style="background: #fef3c7; color: #b45309; padding: 3px 10px; border-radius: 6px; font-weight: 700; font-size: 13px; border: 1px solid #fde68a;">
                         {{ $periodTitle }}
                     </span>
+                    @if ($activeDateSummary !== '')
+                    <span style="background: #ecfdf5; color: #047857; padding: 3px 10px; border-radius: 6px; font-weight: 600; font-size: 12px; border: 1px solid #a7f3d0;">
+                        {{ $activeDateSummary }}
+                    </span>
+                    @endif
                 </div>
 
-                <div style="display: flex; align-items: center; gap: 6px;">
+                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                    <button
+                        type="button"
+                        wire:click="$toggle('showJavanese')"
+                        title="Tampilkan / sembunyikan Pasaran Jawa"
+                        class="cal-layer-btn {{ $showJavanese ? 'active-jawa' : '' }}">
+                        Pasaran Jawa
+                    </button>
+
+                    <button
+                        type="button"
+                        wire:click="$toggle('showHijri')"
+                        title="Tampilkan / sembunyikan Kalender Hijriah"
+                        class="cal-layer-btn {{ $showHijri ? 'active-hijri' : '' }}">
+                        Kalender Hijriah
+                    </button>
+
                     <x-filament::button wire:click="goToToday" size="xs" color="gray" title="Kembali ke Hari Ini (T)">
                         Hari Ini
                     </x-filament::button>
@@ -726,12 +850,30 @@
                 </div>
             </div>
 
-            {{-- Legenda Kategori --}}
+            {{-- Filter Kategori Interaktif --}}
             <div class="cal-legend-bar">
-                <span><span class="cal-dot-mark" style="background:#2563eb;"></span> 💼 Pekerjaan (Kampus / IT / Asesor)</span>
-                <span><span class="cal-dot-mark" style="background:#059669;"></span> 🌾 Kegiatan Warga Desa</span>
-                <span><span class="cal-dot-mark" style="background:#d97706;"></span> 👨‍👩‍👧‍👦 Agenda Keluarga</span>
-                <span><span class="cal-dot-mark" style="background:#6b7280;"></span> ☕ Waktu Pribadi</span>
+                @foreach ($categoryFilters as $catKey => $cfg)
+                @php
+                $isActive = in_array($catKey, $activeCategories, true);
+                @endphp
+                <button
+                    type="button"
+                    wire:click="toggleCategory('{{ $catKey }}')"
+                    class="cal-filter-pill {{ ! $isActive ? 'inactive' : '' }}"
+                    title="Klik untuk menyaring kategori">
+                    <span class="cal-dot-mark" style="background: {{ $cfg['color'] }};"></span>
+                    <span>{{ $cfg['label'] }}</span>
+                </button>
+                @endforeach
+
+                @if (count($activeCategories) < count($categoryFilters))
+                    <button
+                    type="button"
+                    wire:click="resetCategories"
+                    style="font-size: 11px; font-weight: 700; color: #b45309; text-decoration: underline; background: transparent; border: none; cursor: pointer;">
+                    Reset Filter
+                    </button>
+                    @endif
             </div>
 
             {{-- ========================================================= --}}
@@ -758,18 +900,33 @@
                         @endforeach
                     </div>
 
-                    {{-- Foreground Konten: Angka Tanggal + Spanning Bar + Event Harian --}}
+                    {{-- Foreground Konten: Angka Tanggal + Pasaran/Hijriah + Spanning Bar + Event Harian --}}
                     <div class="cal-week-fg">
-                        {{-- Baris Angka Tanggal --}}
+                        {{-- Baris Angka Tanggal + Pasaran Jawa & Hijriah --}}
                         <div class="cal-date-num-row">
                             @foreach ($week['days'] as $dayData)
+                            @php
+                            $dMeta = $dayData['meta'] ?? null;
+                            $cellTitle = "Lihat jadwal harian {$dayData['date']}" . ($formatDateMeta($dMeta) ? " • " . $formatDateMeta($dMeta) : '');
+                            @endphp
                             <div class="cal-date-num-cell {{ ! $dayData['isCurrentMonth'] ? 'other-month' : '' }}">
                                 <span
                                     wire:click="openDay('{{ $dayData['date'] }}')"
-                                    title="Lihat jadwal harian {{ $dayData['date'] }}"
+                                    title="{{ $cellTitle }}"
                                     class="cal-num {{ $dayData['isToday'] ? 'cal-num-active' : '' }}">
                                     {{ $dayData['dayNumber'] }}
                                 </span>
+
+                                @if ($dMeta && ($showJavanese || $showHijri))
+                                <div class="cal-cell-meta" title="{{ $formatDateMeta($dMeta) }}">
+                                    @if ($showJavanese && ! empty($dMeta['pasaran']))
+                                    <span class="cal-pasaran-tag">{{ $dMeta['pasaran'] }}</span>
+                                    @endif
+                                    @if ($showHijri && ! empty($dMeta['hijri_short']))
+                                    <span class="cal-hijri-tag">{{ $dMeta['hijri_short'] }}</span>
+                                    @endif
+                                </div>
+                                @endif
                             </div>
                             @endforeach
                         </div>
@@ -787,10 +944,12 @@
                             'keluarga' => 'cal-cat-family',
                             default => 'cal-cat-personal',
                             };
-                            $startStr = \Carbon\Carbon::parse($item->start_time)->format('d M H:i');
+                            $evStartCarbon = \Carbon\Carbon::parse($item->start_time);
+                            $evMeta = $calendarMeta[$evStartCarbon->format('Y-m-d')] ?? null;
+                            $startStr = $evStartCarbon->format('d M H:i');
                             $endStr = $item->end_time ? \Carbon\Carbon::parse($item->end_time)->format('d M H:i') : '';
                             $rangeText = $endStr ? "{$startStr} – {$endStr} WIB" : "{$startStr} WIB";
-                            $tipData = $buildTooltipData($item, $rangeText);
+                            $tipData = $buildTooltipData($item, $rangeText, null, $evMeta);
                             $tipText = $buildTooltipText($tipData);
                             $editUrl = $getEditUrl($item);
                             @endphp
@@ -804,7 +963,7 @@
                                 @mouseenter="showTip($event, @js($tipData))"
                                 @mousemove="moveTip($event)"
                                 @mouseleave="hideTip()">
-                                <span>{{ \Carbon\Carbon::parse($item->start_time)->format('H:i') }}</span>
+                                <span>{{ $evStartCarbon->format('H:i') }}</span>
                                 <span style="overflow: hidden; text-overflow: ellipsis;">{{ $item->title }}</span>
                             </a>
                             @endforeach
@@ -825,7 +984,7 @@
                                 default => 'cal-cat-personal',
                                 };
                                 $startFormatted = \Carbon\Carbon::parse($item->start_time)->format('H:i');
-                                $tipData = $buildTooltipData($item, "{$startFormatted} WIB");
+                                $tipData = $buildTooltipData($item, "{$startFormatted} WIB", null, $dayData['meta'] ?? null);
                                 $tipText = $buildTooltipText($tipData);
                                 $editUrl = $getEditUrl($item);
                                 @endphp
@@ -862,12 +1021,28 @@
                 <div class="cal-week-head-grid">
                     <div class="cal-head-cell">Jam</div>
                     @foreach ($weekDays as $wDay)
+                    @php
+                    $wMeta = $wDay['meta'] ?? null;
+                    @endphp
                     <div
                         wire:click="openDay('{{ $wDay['date'] }}')"
                         class="cal-head-cell"
                         style="cursor: pointer; {{ $wDay['isToday'] ? 'background-color: #fef3c7; color: #b45309;' : ($wDay['isSunday'] ? 'color: #dc2626;' : '') }}">
                         <div style="font-size: 11px; font-weight: 500;">{{ $wDay['dayName'] }}</div>
                         <div style="font-size: 15px; font-weight: 700;">{{ $wDay['dayNumber'] }}</div>
+                        @if ($wMeta && ($showJavanese || $showHijri))
+                        <div style="font-size: 10px; font-weight: 600; margin-top: 2px; line-height: 1.2;">
+                            @if ($showJavanese && ! empty($wMeta['pasaran']))
+                            <span style="color: #b45309;">{{ $wMeta['pasaran'] }}</span>
+                            @endif
+                            @if ($showJavanese && $showHijri && ! empty($wMeta['hijri_short']))
+                            <span>•</span>
+                            @endif
+                            @if ($showHijri && ! empty($wMeta['hijri_short']))
+                            <span style="color: #047857;">{{ $wMeta['hijri_short'] }}</span>
+                            @endif
+                        </div>
+                        @endif
                     </div>
                     @endforeach
                 </div>
@@ -887,10 +1062,12 @@
                             'keluarga' => 'cal-cat-family',
                             default => 'cal-cat-personal',
                             };
-                            $startStr = \Carbon\Carbon::parse($item->start_time)->format('d M H:i');
+                            $evStartCarbon = \Carbon\Carbon::parse($item->start_time);
+                            $evMeta = $calendarMeta[$evStartCarbon->format('Y-m-d')] ?? null;
+                            $startStr = $evStartCarbon->format('d M H:i');
                             $endStr = $item->end_time ? \Carbon\Carbon::parse($item->end_time)->format('d M H:i') : '';
                             $rangeText = $endStr ? "{$startStr} – {$endStr} WIB" : "{$startStr} WIB";
-                            $tipData = $buildTooltipData($item, $rangeText);
+                            $tipData = $buildTooltipData($item, $rangeText, null, $evMeta);
                             $tipText = $buildTooltipText($tipData);
                             $editUrl = $getEditUrl($item);
                             @endphp
@@ -904,7 +1081,7 @@
                                 @mouseenter="showTip($event, @js($tipData))"
                                 @mousemove="moveTip($event)"
                                 @mouseleave="hideTip()">
-                                <span>{{ \Carbon\Carbon::parse($item->start_time)->format('H:i') }}</span>
+                                <span>{{ $evStartCarbon->format('H:i') }}</span>
                                 <span style="overflow: hidden; text-overflow: ellipsis;">{{ $item->title }}</span>
                             </a>
                             @endforeach
@@ -942,7 +1119,7 @@
                 $startFormatted = \Carbon\Carbon::parse($item->start_time)->format('H:i');
                 $endFormatted = \Carbon\Carbon::parse($item->start_time)->copy()->addMinutes((int) round($block['actual_hours'] * 60))->format('H:i');
                 $timeRangeLabel = "{$startFormatted} - {$endFormatted} WIB";
-                $tipData = $buildTooltipData($item, $timeRangeLabel, $block['hours_label']);
+                $tipData = $buildTooltipData($item, $timeRangeLabel, $block['hours_label'], $wDay['meta'] ?? null);
                 $tipText = $buildTooltipText($tipData);
                 $editUrl = $getEditUrl($item);
                 @endphp
@@ -985,8 +1162,11 @@
         <div class="cal-week-outer">
             <div class="cal-day-head-grid">
                 <div class="cal-head-cell">Jam</div>
-                <div class="cal-head-cell" style="text-align: left; padding-left: 12px;">
-                    Agenda Tanggal {{ $dayDate->translatedFormat('d F Y') }} ({{ $daySchedules->count() }} Kegiatan)
+                <div class="cal-head-cell" style="text-align: left; padding-left: 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;">
+                    <span>Agenda Tanggal {{ $dayDate->translatedFormat('d F Y') }} ({{ $daySchedules->count() }} Kegiatan)</span>
+                    @if ($activeDateSummary !== '')
+                    <span style="font-size: 12px; font-weight: 600; color: #047857;">{{ $activeDateSummary }}</span>
+                    @endif
                 </div>
             </div>
 
@@ -1056,7 +1236,7 @@
             $startFormatted = \Carbon\Carbon::parse($item->start_time)->format('H:i');
             $endFormatted = \Carbon\Carbon::parse($item->start_time)->copy()->addMinutes((int) round($block['actual_hours'] * 60))->format('H:i');
             $timeRangeLabel = "{$startFormatted} - {$endFormatted} WIB";
-            $tipData = $buildTooltipData($item, $timeRangeLabel, $block['hours_label']);
+            $tipData = $buildTooltipData($item, $timeRangeLabel, $block['hours_label'], $dayMeta ?? null);
             $tipText = $buildTooltipText($tipData);
             $editUrl = $getEditUrl($item);
             @endphp
@@ -1113,11 +1293,13 @@
                     $miniClass = 'cal-mini-day';
                     if (! $miniCell['isCurrentMonth']) $miniClass .= ' muted';
                     if ($miniCell['isToday']) $miniClass .= ' today';
+                    $mMetaText = $formatDateMeta($miniCell['meta'] ?? null);
+                    $miniTitle = "{$miniCell['date']}" . ($mMetaText ? " • {$mMetaText}" : '') . " ({$miniCell['eventCount']} agenda)";
                     @endphp
                     <button
                         type="button"
                         wire:click="openDay('{{ $miniCell['date'] }}')"
-                        title="{{ $miniCell['date'] }} ({{ $miniCell['eventCount'] }} agenda)"
+                        title="{{ $miniTitle }}"
                         class="{{ $miniClass }}">
                         <span>{{ $miniCell['dayNumber'] }}</span>
                         @if ($miniCell['eventCount'] > 0)

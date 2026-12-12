@@ -3,6 +3,7 @@
 namespace App\Filament\Widgets;
 
 use App\Models\Schedule;
+use App\Services\IslamicJavaneseCalendarService;
 use Carbon\Carbon;
 use Filament\Widgets\Widget;
 use Illuminate\Support\Collection;
@@ -17,12 +18,39 @@ class MonthCalendarWidget extends Widget
     public string $currentDate;
     public string $currentMonth;
 
+    public bool $showJavanese = true;
+    public bool $showHijri = true;
+
+    /** @var array<int, string> */
+    public array $activeCategories = [
+        'pekerjaan',
+        'desa',
+        'keluarga',
+        'pribadi',
+    ];
+
     public function mount(): void
     {
         $now = Carbon::now();
         $this->currentDate = $now->format('Y-m-d');
         $this->currentMonth = $now->format('Y-m');
         $this->emitPeriodUpdated();
+    }
+
+    public function toggleCategory(string $category): void
+    {
+        if (in_array($category, $this->activeCategories, true)) {
+            $this->activeCategories = array_values(
+                array_filter($this->activeCategories, fn(string $c): bool => $c !== $category)
+            );
+        } else {
+            $this->activeCategories[] = $category;
+        }
+    }
+
+    public function resetCategories(): void
+    {
+        $this->activeCategories = ['pekerjaan', 'desa', 'keluarga', 'pribadi'];
     }
 
     public function setViewMode(string $mode): void
@@ -104,12 +132,52 @@ class MonthCalendarWidget extends Widget
         $rangeStart = $start->copy()->startOfDay();
         $rangeEnd = $end->copy()->endOfDay();
 
-        return Schedule::query()
+        $query = Schedule::query()
             ->with('project')
             ->where('start_time', '<=', $rangeEnd)
             ->whereRaw('COALESCE(end_time, start_time) >= ?', [$rangeStart])
-            ->orderBy('start_time', 'asc')
-            ->get();
+            ->orderBy('start_time', 'asc');
+
+        if (empty($this->activeCategories)) {
+            return collect();
+        }
+
+        if (count($this->activeCategories) < 4) {
+            $query->where(function ($q) {
+                $q->whereIn('category', $this->activeCategories);
+
+                if (in_array('pribadi', $this->activeCategories, true)) {
+                    $q->orWhereNull('category')->orWhere('category', '');
+                }
+            });
+        }
+
+        return $query->get();
+    }
+
+    protected function buildCalendarMeta(Carbon $start, Carbon $end): array
+    {
+        /** @var IslamicJavaneseCalendarService $service */
+        $service = app(IslamicJavaneseCalendarService::class);
+
+        $months = [];
+        $cursor = $start->copy()->startOfMonth();
+        $limit = $end->copy()->startOfMonth();
+
+        while ($cursor->lte($limit)) {
+            $key = $cursor->format('Y-m');
+            if (! isset($months[$key])) {
+                $months[$key] = [(int) $cursor->year, (int) $cursor->month];
+            }
+            $cursor->addMonth();
+        }
+
+        $meta = [];
+        foreach ($months as [$yr, $mo]) {
+            $meta = array_merge($meta, $service->getMonthCalendar($yr, $mo));
+        }
+
+        return $meta;
     }
 
     protected function computePrecisionHours(Schedule $item): float
@@ -205,6 +273,7 @@ class MonthCalendarWidget extends Widget
     protected function getViewData(): array
     {
         $date = Carbon::parse($this->currentDate);
+        $currentDateStr = $date->format('Y-m-d');
 
         $periodTitle = match ($this->viewMode) {
             'day'   => $date->translatedFormat('l, d F Y'),
@@ -216,6 +285,7 @@ class MonthCalendarWidget extends Widget
         // 1. VIEW: HARI (DAY)
         if ($this->viewMode === 'day') {
             $schedules = $this->fetchOverlappingSchedules($date, $date);
+            $calendarMeta = $this->buildCalendarMeta($date->copy()->subMonth(), $date->copy()->addMonth());
 
             $multiDaySchedules = $schedules->filter(function ($item) {
                 $s = Carbon::parse($item->start_time);
@@ -233,6 +303,8 @@ class MonthCalendarWidget extends Widget
                 'periodTitle'       => $periodTitle,
                 'monthTitle'        => $periodTitle,
                 'dayDate'           => $date,
+                'dayMeta'           => $calendarMeta[$currentDateStr] ?? null,
+                'calendarMeta'      => $calendarMeta,
                 'daySchedules'      => $schedules,
                 'multiDaySchedules' => $multiDaySchedules,
                 'dayTimedBlocks'    => $this->buildTimedBlocks($singleDaySchedules, 5, 23),
@@ -247,6 +319,7 @@ class MonthCalendarWidget extends Widget
 
             $schedules = $this->fetchOverlappingSchedules($startWeek, $endWeek);
             $multiDayBars = $this->buildWeekMultiDayBars($schedules, $startWeek, $endWeek);
+            $calendarMeta = $this->buildCalendarMeta($startWeek, $endWeek);
 
             $weekDays = [];
             for ($i = 0; $i < 7; $i++) {
@@ -265,6 +338,7 @@ class MonthCalendarWidget extends Widget
                     'dayNumber'   => $d->day,
                     'isToday'     => $d->isToday(),
                     'isSunday'    => $d->isSunday(),
+                    'meta'        => $calendarMeta[$dateStr] ?? null,
                     'schedules'   => $singleEvents,
                     'timedBlocks' => $this->buildTimedBlocks($singleEvents, 6, 22),
                 ];
@@ -275,6 +349,7 @@ class MonthCalendarWidget extends Widget
                 'monthTitle'   => $periodTitle,
                 'weekDays'     => $weekDays,
                 'multiDayBars' => $multiDayBars,
+                'calendarMeta' => $calendarMeta,
             ];
         }
 
@@ -284,6 +359,7 @@ class MonthCalendarWidget extends Widget
             $endYear = $date->copy()->endOfYear();
 
             $schedules = $this->fetchOverlappingSchedules($startYear, $endYear);
+            $calendarMeta = $this->buildCalendarMeta($startYear, $endYear);
 
             $activeDates = [];
             foreach ($schedules as $item) {
@@ -312,6 +388,7 @@ class MonthCalendarWidget extends Widget
                         'isCurrentMonth' => $cursor->month === $m,
                         'isToday'        => $cursor->isToday(),
                         'eventCount'     => $activeDates[$ds] ?? 0,
+                        'meta'           => $calendarMeta[$ds] ?? null,
                     ];
                     $cursor->addDay();
                 }
@@ -323,9 +400,10 @@ class MonthCalendarWidget extends Widget
             }
 
             return [
-                'periodTitle' => $periodTitle,
-                'monthTitle'  => $periodTitle,
-                'yearMonths'  => $yearMonths,
+                'periodTitle'  => $periodTitle,
+                'monthTitle'   => $periodTitle,
+                'yearMonths'   => $yearMonths,
+                'calendarMeta' => $calendarMeta,
             ];
         }
 
@@ -337,6 +415,7 @@ class MonthCalendarWidget extends Widget
         $endGrid = $endOfMonth->copy()->endOfWeek(Carbon::SUNDAY);
 
         $schedules = $this->fetchOverlappingSchedules($startGrid, $endGrid);
+        $calendarMeta = $this->buildCalendarMeta($startGrid, $endGrid);
 
         $weeks = [];
         $cursor = $startGrid->copy();
@@ -350,20 +429,21 @@ class MonthCalendarWidget extends Widget
             $weekDays = [];
             for ($d = 0; $d < 7; $d++) {
                 $dayCursor = $weekStart->copy()->addDays($d);
-                $currentDateStr = $dayCursor->format('Y-m-d');
+                $dayStr = $dayCursor->format('Y-m-d');
 
-                $daySchedules = $schedules->filter(function ($item) use ($currentDateStr) {
+                $daySchedules = $schedules->filter(function ($item) use ($dayStr) {
                     $s = Carbon::parse($item->start_time);
                     $e = $item->end_time ? Carbon::parse($item->end_time) : $s;
-                    return $s->isSameDay($e) && $s->format('Y-m-d') === $currentDateStr;
+                    return $s->isSameDay($e) && $s->format('Y-m-d') === $dayStr;
                 });
 
                 $weekDays[] = [
-                    'date'           => $currentDateStr,
+                    'date'           => $dayStr,
                     'dayNumber'      => $dayCursor->day,
                     'isCurrentMonth' => $dayCursor->month === $date->month,
                     'isToday'        => $dayCursor->isToday(),
                     'isSunday'       => $dayCursor->isSunday(),
+                    'meta'           => $calendarMeta[$dayStr] ?? null,
                     'schedules'      => $daySchedules,
                 ];
             }
@@ -377,9 +457,10 @@ class MonthCalendarWidget extends Widget
         }
 
         return [
-            'periodTitle' => $periodTitle,
-            'monthTitle'  => $periodTitle,
-            'weeks'       => $weeks,
+            'periodTitle'  => $periodTitle,
+            'monthTitle'   => $periodTitle,
+            'weeks'        => $weeks,
+            'calendarMeta' => $calendarMeta,
         ];
     }
 }
