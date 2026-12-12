@@ -6,7 +6,7 @@ $mapClients = $this->getMapClients();
     <x-filament::section>
         <div
             x-data="clientsIndonesiaMap(@js($mapClients))"
-            x-init="init()">
+            x-init="start()">
             <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <h3 class="text-base font-bold text-gray-900 dark:text-white">
@@ -40,17 +40,19 @@ $mapClients = $this->getMapClients();
             </div>
         </div>
     </x-filament::section>
+</x-filament-widgets::widget>
 
-    <script>
-        window.clientsIndonesiaMap = window.clientsIndonesiaMap || function(clients) {
+<script>
+    (function() {
+            const createMapState = function(clients) {
                 return {
                     map: null,
                     markers: [],
-                    clients: clients || [],
+                    clients: Array.isArray(clients) ? clients : [],
                     indonesiaCenter: [-2.5489, 118.0149],
                     indonesiaZoom: 5,
 
-                    init() {
+                    start() {
                         this.loadLeaflet().then(() => {
                             this.$nextTick(() => this.renderMap());
                         });
@@ -78,8 +80,12 @@ $mapClients = $this->getMapClients();
                                 script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
                                 script.onload = () => resolve();
                                 document.head.appendChild(script);
+                            } else if (window.L) {
+                                resolve();
                             } else {
-                                script.addEventListener('load', () => resolve());
+                                script.addEventListener('load', () => resolve(), {
+                                    once: true
+                                });
                             }
                         });
                     },
@@ -130,10 +136,10 @@ $mapClients = $this->getMapClients();
                                 <div><strong>PIC:</strong> ${this.escapeHtml(client.contact_person)}</div>
                                 <div><strong>Telp:</strong> ${this.escapeHtml(client.phone)}</div>
                                 <div style="margin-top: 4px; font-family: monospace; font-size: 11px; color: #4b5563;">
-                                    ${client.lat}, ${client.lng}
+                                    ${this.escapeHtml(client.lat)}, ${this.escapeHtml(client.lng)}
                                 </div>
                                 <div style="margin-top: 6px;">
-                                    <a href="${client.edit_url}" style="color: #d97706; font-weight: 600; text-decoration: underline;">
+                                    <a href="${this.escapeHtml(client.edit_url)}" style="color: #d97706; font-weight: 600; text-decoration: underline;">
                                         Edit Client →
                                     </a>
                                 </div>
@@ -166,5 +172,13 @@ $mapClients = $this->getMapClients();
                             }
                     };
                 };
-    </script>
-</x-filament-widgets::widget>
+
+                window.clientsIndonesiaMap = createMapState;
+
+                document.addEventListener('alpine:init', () => {
+                    if (window.Alpine && typeof window.Alpine.data === 'function') {
+                        window.Alpine.data('clientsIndonesiaMap', createMapState);
+                    }
+                });
+            })();
+</script>
