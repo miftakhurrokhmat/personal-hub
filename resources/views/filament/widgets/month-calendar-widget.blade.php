@@ -312,18 +312,19 @@
                 border-left: 1px solid #d1d5db;
                 background: #ffffff;
                 overflow-x: auto;
+                overflow-y: visible;
             }
 
             .cal-week-head-grid {
                 display: grid;
-                grid-template-columns: 64px repeat(7, minmax(110px, 1fr));
+                grid-template-columns: 64px repeat(7, minmax(120px, 1fr));
                 background: #f3f4f6;
             }
 
             .cal-week-body-grid {
                 --hour-px: 48px;
                 display: grid;
-                grid-template-columns: 64px repeat(7, minmax(110px, 1fr));
+                grid-template-columns: 64px repeat(7, minmax(120px, 1fr));
                 position: relative;
             }
 
@@ -375,10 +376,16 @@
                 box-sizing: border-box;
             }
 
-            .cal-week-duration-block {
+            .cal-week-block-wrap {
                 position: absolute;
                 left: 3px;
                 right: 3px;
+            }
+
+            .cal-week-duration-block {
+                display: block;
+                width: 100%;
+                height: 100%;
                 padding: 4px 7px;
                 border-radius: 6px;
                 font-size: 11px;
@@ -390,7 +397,6 @@
             }
 
             .cal-week-duration-block:hover {
-                z-index: 40 !important;
                 filter: brightness(0.98);
             }
 
@@ -408,6 +414,32 @@
                 overflow: hidden;
                 text-overflow: ellipsis;
                 margin-top: 2px;
+            }
+
+            /* Custom Hover Popover Tooltip */
+            .cal-custom-tooltip {
+                position: fixed;
+                z-index: 9999;
+                width: 296px;
+                max-width: calc(100vw - 24px);
+                background: #111827;
+                color: #f9fafb;
+                border: 1px solid #374151;
+                border-radius: 8px;
+                padding: 10px 12px;
+                font-size: 11.5px;
+                line-height: 1.45;
+                box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+                pointer-events: none;
+            }
+
+            .cal-custom-tooltip-row {
+                margin-bottom: 3px;
+                word-break: break-word;
+            }
+
+            .cal-custom-tooltip-row:last-child {
+                margin-bottom: 0;
             }
 
             .cal-hour-col {
@@ -534,17 +566,27 @@
         return \App\Filament\Widgets\MonthCalendarWidget::formatHoursComma((float) $hours) . ' Jam';
         };
 
-        $buildTooltip = function ($item, string $timeText, ?string $hoursLabel = null) use ($formatHours): string {
+        $buildTooltipData = function ($item, string $timeText, ?string $hoursLabel = null) use ($formatHours): array {
         $cat = $item->category ?? 'pribadi';
         $projectTitle = $item->project?->title ?: '-';
         $locationName = $item->location_name ?: '-';
         $labelJam = $hoursLabel ?? $formatHours($item->duration_hours);
 
-        return "• Agenda: {$item->title}\n"
-        . "• Waktu: {$timeText} ({$labelJam})\n"
-        . "• Kategori: " . ucfirst($cat) . "\n"
-        . "• Terkait Proyek / Pekerjaan: {$projectTitle}\n"
-        . "• Keterangan Tempat / Link: {$locationName}";
+        return [
+        'title' => $item->title,
+        'time' => "{$timeText} ({$labelJam})",
+        'category' => ucfirst($cat),
+        'project' => $projectTitle,
+        'location' => $locationName,
+        ];
+        };
+
+        $buildTooltipText = function (array $d): string {
+        return "• Agenda: {$d['title']}\n"
+        . "• Waktu: {$d['time']}\n"
+        . "• Kategori: {$d['category']}\n"
+        . "• Terkait Proyek / Pekerjaan: {$d['project']}\n"
+        . "• Keterangan Tempat / Link: {$d['location']}";
         };
 
         $getEditUrl = function ($item): string {
@@ -558,6 +600,58 @@
             class="cal-wrap"
             x-data="{
                 openViewMenu: false,
+                hoverTip: {
+                    visible: false,
+                    x: 0,
+                    y: 0,
+                    title: '',
+                    time: '',
+                    category: '',
+                    project: '',
+                    location: ''
+                },
+                showTip(e, payload) {
+                    const pad = 14;
+                    const tipW = 296;
+                    const tipH = 135;
+                    let x = e.clientX + pad;
+                    let y = e.clientY + pad;
+
+                    if (x + tipW > window.innerWidth - 10) {
+                        x = Math.max(10, e.clientX - tipW - pad);
+                    }
+                    if (y + tipH > window.innerHeight - 10) {
+                        y = Math.max(10, e.clientY - tipH - pad);
+                    }
+
+                    this.hoverTip = {
+                        visible: true,
+                        x,
+                        y,
+                        ...payload
+                    };
+                },
+                moveTip(e) {
+                    if (!this.hoverTip.visible) return;
+                    const pad = 14;
+                    const tipW = 296;
+                    const tipH = 135;
+                    let x = e.clientX + pad;
+                    let y = e.clientY + pad;
+
+                    if (x + tipW > window.innerWidth - 10) {
+                        x = Math.max(10, e.clientX - tipW - pad);
+                    }
+                    if (y + tipH > window.innerHeight - 10) {
+                        y = Math.max(10, e.clientY - tipH - pad);
+                    }
+
+                    this.hoverTip.x = x;
+                    this.hoverTip.y = y;
+                },
+                hideTip() {
+                    this.hoverTip.visible = false;
+                },
                 handleShortcut(e) {
                     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || e.target.isContentEditable) return;
                     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -570,7 +664,22 @@
                     if (key === 't') $wire.goToToday();
                 }
             }"
-            @keydown.window="handleShortcut($event)">
+            @keydown.window="handleShortcut($event)"
+            @scroll.window="hideTip()">
+
+            {{-- Floating Hover Tooltip --}}
+            <div
+                x-show="hoverTip.visible"
+                x-cloak
+                class="cal-custom-tooltip"
+                :style="`left: ${hoverTip.x}px; top: ${hoverTip.y}px;`">
+                <div class="cal-custom-tooltip-row"><strong>• Agenda:</strong> <span x-text="hoverTip.title"></span></div>
+                <div class="cal-custom-tooltip-row"><strong>• Waktu:</strong> <span x-text="hoverTip.time"></span></div>
+                <div class="cal-custom-tooltip-row"><strong>• Kategori:</strong> <span x-text="hoverTip.category"></span></div>
+                <div class="cal-custom-tooltip-row"><strong>• Proyek / Pekerjaan:</strong> <span x-text="hoverTip.project"></span></div>
+                <div class="cal-custom-tooltip-row"><strong>• Tempat / Link:</strong> <span x-text="hoverTip.location"></span></div>
+            </div>
+
             {{-- Toolbar Navigasi & Switcher Mode: [Hari Ini] [<] (Dropdown) [>] --}}
             <div class="cal-nav-bar">
                 <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
@@ -681,7 +790,8 @@
                             $startStr = \Carbon\Carbon::parse($item->start_time)->format('d M H:i');
                             $endStr = $item->end_time ? \Carbon\Carbon::parse($item->end_time)->format('d M H:i') : '';
                             $rangeText = $endStr ? "{$startStr} – {$endStr} WIB" : "{$startStr} WIB";
-                            $tip = $buildTooltip($item, $rangeText);
+                            $tipData = $buildTooltipData($item, $rangeText);
+                            $tipText = $buildTooltipText($tipData);
                             $editUrl = $getEditUrl($item);
                             @endphp
                             <a
@@ -690,7 +800,10 @@
                                 rel="noopener noreferrer"
                                 style="grid-column: {{ $bar['startCol'] }} / span {{ $bar['spanCols'] }};"
                                 class="cal-span-bar {{ $pillStyle }} {{ $bar['continuesLeft'] ? 'cont-left' : '' }} {{ $bar['continuesRight'] ? 'cont-right' : '' }}"
-                                title="{{ $tip }}">
+                                title="{{ $tipText }}"
+                                @mouseenter="showTip($event, @js($tipData))"
+                                @mousemove="moveTip($event)"
+                                @mouseleave="hideTip()">
                                 <span>{{ \Carbon\Carbon::parse($item->start_time)->format('H:i') }}</span>
                                 <span style="overflow: hidden; text-overflow: ellipsis;">{{ $item->title }}</span>
                             </a>
@@ -712,7 +825,8 @@
                                 default => 'cal-cat-personal',
                                 };
                                 $startFormatted = \Carbon\Carbon::parse($item->start_time)->format('H:i');
-                                $tip = $buildTooltip($item, "{$startFormatted} WIB");
+                                $tipData = $buildTooltipData($item, "{$startFormatted} WIB");
+                                $tipText = $buildTooltipText($tipData);
                                 $editUrl = $getEditUrl($item);
                                 @endphp
                                 <a
@@ -720,7 +834,10 @@
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     class="cal-event-pill {{ $pillStyle }}"
-                                    title="{{ $tip }}">
+                                    title="{{ $tipText }}"
+                                    @mouseenter="showTip($event, @js($tipData))"
+                                    @mousemove="moveTip($event)"
+                                    @mouseleave="hideTip()">
                                     <strong>{{ $startFormatted }}</strong> {{ $item->title }}
                                 </a>
                                 @endforeach
@@ -773,7 +890,8 @@
                             $startStr = \Carbon\Carbon::parse($item->start_time)->format('d M H:i');
                             $endStr = $item->end_time ? \Carbon\Carbon::parse($item->end_time)->format('d M H:i') : '';
                             $rangeText = $endStr ? "{$startStr} – {$endStr} WIB" : "{$startStr} WIB";
-                            $tip = $buildTooltip($item, $rangeText);
+                            $tipData = $buildTooltipData($item, $rangeText);
+                            $tipText = $buildTooltipText($tipData);
                             $editUrl = $getEditUrl($item);
                             @endphp
                             <a
@@ -782,7 +900,10 @@
                                 rel="noopener noreferrer"
                                 style="grid-column: {{ $bar['startCol'] }} / span {{ $bar['spanCols'] }};"
                                 class="cal-span-bar {{ $pillStyle }} {{ $bar['continuesLeft'] ? 'cont-left' : '' }} {{ $bar['continuesRight'] ? 'cont-right' : '' }}"
-                                title="{{ $tip }}">
+                                title="{{ $tipText }}"
+                                @mouseenter="showTip($event, @js($tipData))"
+                                @mousemove="moveTip($event)"
+                                @mouseleave="hideTip()">
                                 <span>{{ \Carbon\Carbon::parse($item->start_time)->format('H:i') }}</span>
                                 <span style="overflow: hidden; text-overflow: ellipsis;">{{ $item->title }}</span>
                             </a>
@@ -821,24 +942,31 @@
                 $startFormatted = \Carbon\Carbon::parse($item->start_time)->format('H:i');
                 $endFormatted = \Carbon\Carbon::parse($item->start_time)->copy()->addMinutes((int) round($block['actual_hours'] * 60))->format('H:i');
                 $timeRangeLabel = "{$startFormatted} - {$endFormatted} WIB";
-                $tip = $buildTooltip($item, $timeRangeLabel, $block['hours_label']);
+                $tipData = $buildTooltipData($item, $timeRangeLabel, $block['hours_label']);
+                $tipText = $buildTooltipText($tipData);
                 $editUrl = $getEditUrl($item);
                 @endphp
-                <a
-                    href="{{ $editUrl }}"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="cal-week-duration-block {{ $pillStyle }}"
+                <div
+                    class="cal-week-block-wrap"
                     style="top: {{ $topPx }}px; height: {{ $heightPx }}px; z-index: {{ $block['z_index'] }};"
-                    title="{{ $tip }}">
-                    <div class="cal-week-block-title">{{ $startFormatted }} {{ $item->title }}</div>
-                    @if ($heightPx >= 42)
-                    <div class="cal-week-block-meta">{{ $timeRangeLabel }} · {{ $block['hours_label'] }}</div>
-                    @endif
-                    @if ($heightPx >= 64 && !empty($item->location_name))
-                    <div class="cal-week-block-meta">📍 {{ $item->location_name }}</div>
-                    @endif
-                </a>
+                    @mouseenter="showTip($event, @js($tipData))"
+                    @mousemove="moveTip($event)"
+                    @mouseleave="hideTip()">
+                    <a
+                        href="{{ $editUrl }}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="cal-week-duration-block {{ $pillStyle }}"
+                        title="{{ $tipText }}">
+                        <div class="cal-week-block-title">{{ $startFormatted }} {{ $item->title }}</div>
+                        @if ($heightPx >= 42)
+                        <div class="cal-week-block-meta">{{ $startFormatted }}-{{ $endFormatted }} · {{ $block['hours_label'] }}</div>
+                        @endif
+                        @if ($heightPx >= 64 && !empty($item->location_name))
+                        <div class="cal-week-block-meta">📍 {{ $item->location_name }}</div>
+                        @endif
+                    </a>
+                </div>
                 @endforeach
             </div>
             @endforeach
@@ -928,28 +1056,36 @@
             $startFormatted = \Carbon\Carbon::parse($item->start_time)->format('H:i');
             $endFormatted = \Carbon\Carbon::parse($item->start_time)->copy()->addMinutes((int) round($block['actual_hours'] * 60))->format('H:i');
             $timeRangeLabel = "{$startFormatted} - {$endFormatted} WIB";
-            $tip = $buildTooltip($item, $timeRangeLabel, $block['hours_label']);
+            $tipData = $buildTooltipData($item, $timeRangeLabel, $block['hours_label']);
+            $tipText = $buildTooltipText($tipData);
             $editUrl = $getEditUrl($item);
             @endphp
-            <a
-                href="{{ $editUrl }}"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="cal-week-duration-block {{ $pillStyle }}"
-                style="top: {{ $topPx }}px; height: {{ $heightPx }}px; z-index: {{ $block['z_index'] }}; left: 6px; right: 6px; padding: 6px 10px;"
-                title="{{ $tip }}">
-                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-                    <strong class="cal-week-block-title">{{ $item->title }}</strong>
-                    <span style="font-family: monospace; font-size: 11px; white-space: nowrap; font-weight: 700;">
-                        {{ $timeRangeLabel }} ({{ $block['hours_label'] }})
-                    </span>
-                </div>
-                @if ($heightPx >= 44)
-                <div class="cal-week-block-meta" style="font-size: 11px;">
-                    📁 Proyek: {{ $item->project?->title ?: '-' }} · 📍 {{ $item->location_name ?: '-' }}
-                </div>
-                @endif
-            </a>
+            <div
+                class="cal-week-block-wrap"
+                style="top: {{ $topPx }}px; height: {{ $heightPx }}px; z-index: {{ $block['z_index'] }}; left: 6px; right: 6px;"
+                @mouseenter="showTip($event, @js($tipData))"
+                @mousemove="moveTip($event)"
+                @mouseleave="hideTip()">
+                <a
+                    href="{{ $editUrl }}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="cal-week-duration-block {{ $pillStyle }}"
+                    style="padding: 6px 10px;"
+                    title="{{ $tipText }}">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                        <strong class="cal-week-block-title">{{ $item->title }}</strong>
+                        <span style="font-family: monospace; font-size: 11px; white-space: nowrap; font-weight: 700;">
+                            {{ $timeRangeLabel }} ({{ $block['hours_label'] }})
+                        </span>
+                    </div>
+                    @if ($heightPx >= 44)
+                    <div class="cal-week-block-meta" style="font-size: 11px;">
+                        📁 Proyek: {{ $item->project?->title ?: '-' }} · 📍 {{ $item->location_name ?: '-' }}
+                    </div>
+                    @endif
+                </a>
+            </div>
             @endforeach
         </div>
         </div>
