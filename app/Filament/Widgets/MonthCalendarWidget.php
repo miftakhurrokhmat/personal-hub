@@ -151,12 +151,12 @@ class MonthCalendarWidget extends Widget
         return $bars;
     }
 
-    protected function buildWeekTimedBlocks(Collection $singleEvents, int $gridStartHour = 6, int $gridEndHour = 23): array
+    protected function buildTimedBlocks(Collection $singleEvents, int $gridStartHour = 6, int $gridEndHour = 22): array
     {
         $blocks = [];
         $gridMaxHour = $gridEndHour + 1;
 
-        foreach ($singleEvents as $item) {
+        foreach ($singleEvents as $index => $item) {
             $start = Carbon::parse($item->start_time);
             $startFloat = $start->hour + ($start->minute / 60);
 
@@ -179,10 +179,11 @@ class MonthCalendarWidget extends Widget
             $visibleDuration = max(0.5, round($clampedEnd - $clampedStart, 2));
 
             $blocks[] = [
-                'schedule'        => $item,
+                'schedule'         => $item,
                 'start_hour_float' => $clampedStart,
-                'span_hours'      => $visibleDuration,
-                'actual_hours'    => $rawDuration,
+                'span_hours'       => $visibleDuration,
+                'actual_hours'     => $rawDuration,
+                'z_index'          => 3 + $index,
             ];
         }
 
@@ -222,6 +223,7 @@ class MonthCalendarWidget extends Widget
                 'dayDate'           => $date,
                 'daySchedules'      => $schedules,
                 'multiDaySchedules' => $multiDaySchedules,
+                'dayTimedBlocks'    => $this->buildTimedBlocks($singleDaySchedules, 5, 23),
                 'schedulesByHour'   => $singleDaySchedules->groupBy(fn($item) => Carbon::parse($item->start_time)->format('H')),
             ];
         }
@@ -252,7 +254,7 @@ class MonthCalendarWidget extends Widget
                     'isToday'     => $d->isToday(),
                     'isSunday'    => $d->isSunday(),
                     'schedules'   => $singleEvents,
-                    'timedBlocks' => $this->buildWeekTimedBlocks($singleEvents, 6, 22),
+                    'timedBlocks' => $this->buildTimedBlocks($singleEvents, 6, 22),
                 ];
             }
 

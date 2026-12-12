@@ -208,29 +208,33 @@
                 min-width: 0;
             }
 
-            /* Warna Kategori */
+            /* Warna Kategori + Border Jelas Antar Kegiatan */
             .cal-cat-work {
                 background-color: #dbeafe;
                 color: #1e40af;
-                border-left: 3px solid #2563eb;
+                border: 1px solid #93c5fd;
+                border-left: 4px solid #2563eb;
             }
 
             .cal-cat-village {
                 background-color: #d1fae5;
                 color: #065f46;
-                border-left: 3px solid #059669;
+                border: 1px solid #6ee7b7;
+                border-left: 4px solid #059669;
             }
 
             .cal-cat-family {
                 background-color: #fef3c7;
                 color: #92400e;
-                border-left: 3px solid #d97706;
+                border: 1px solid #fcd34d;
+                border-left: 4px solid #d97706;
             }
 
             .cal-cat-personal {
                 background-color: #f3f4f6;
                 color: #374151;
-                border-left: 3px solid #6b7280;
+                border: 1px solid #d1d5db;
+                border-left: 4px solid #6b7280;
             }
 
             /* Dropdown Google Calendar Switcher */
@@ -302,7 +306,7 @@
                 font-family: monospace;
             }
 
-            /* Week Time-Grid dengan Blok Durasi Proporsional */
+            /* Week & Day Time-Grid dengan Blok Durasi Proporsional */
             .cal-week-outer {
                 border-top: 1px solid #d1d5db;
                 border-left: 1px solid #d1d5db;
@@ -320,6 +324,19 @@
                 --hour-px: 48px;
                 display: grid;
                 grid-template-columns: 64px repeat(7, minmax(110px, 1fr));
+                position: relative;
+            }
+
+            .cal-day-head-grid {
+                display: grid;
+                grid-template-columns: 72px minmax(0, 1fr);
+                background: #f3f4f6;
+            }
+
+            .cal-day-body-grid {
+                --hour-px: 48px;
+                display: grid;
+                grid-template-columns: 72px minmax(0, 1fr);
                 position: relative;
             }
 
@@ -362,19 +379,18 @@
                 position: absolute;
                 left: 3px;
                 right: 3px;
-                padding: 4px 6px;
-                border-radius: 5px;
+                padding: 4px 7px;
+                border-radius: 6px;
                 font-size: 11px;
                 line-height: 1.25;
                 overflow: hidden;
                 text-decoration: none;
                 box-sizing: border-box;
-                z-index: 3;
-                box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+                box-shadow: 0 0 0 2px #ffffff, 0 2px 4px rgba(15, 23, 42, 0.08);
             }
 
             .cal-week-duration-block:hover {
-                z-index: 10;
+                z-index: 40 !important;
                 filter: brightness(0.98);
             }
 
@@ -387,11 +403,11 @@
 
             .cal-week-block-meta {
                 font-size: 10px;
-                opacity: 0.9;
+                opacity: 0.92;
                 white-space: nowrap;
                 overflow: hidden;
                 text-overflow: ellipsis;
-                margin-top: 1px;
+                margin-top: 2px;
             }
 
             .cal-hour-col {
@@ -405,23 +421,6 @@
                 border-right: 1px solid #d1d5db;
                 border-bottom: 1px solid #d1d5db;
                 vertical-align: top;
-            }
-
-            .cal-day-table {
-                width: 100%;
-                border-collapse: collapse;
-                border-top: 1px solid #d1d5db;
-                border-left: 1px solid #d1d5db;
-                background: #ffffff;
-            }
-
-            .cal-day-slot {
-                min-height: 46px;
-                vertical-align: top;
-                border-right: 1px solid #e5e7eb;
-                border-bottom: 1px solid #e5e7eb;
-                padding: 6px 10px;
-                background: #ffffff;
             }
 
             .cal-day-card {
@@ -826,7 +825,7 @@
                     target="_blank"
                     rel="noopener noreferrer"
                     class="cal-week-duration-block {{ $pillStyle }}"
-                    style="top: {{ $topPx }}px; height: {{ $heightPx }}px;"
+                    style="top: {{ $topPx }}px; height: {{ $heightPx }}px; z-index: {{ $block['z_index'] }};"
                     title="{{ $tip }}">
                     <div class="cal-week-block-title">{{ $startFormatted }} {{ $item->title }}</div>
                     @if ($heightPx >= 42)
@@ -843,107 +842,114 @@
         </div>
 
         {{-- ========================================================= --}}
-        {{-- 3. TAMPILAN HARI (DAY)                                    --}}
+        {{-- 3. TAMPILAN HARI (DAY - BLOK DURASI PROPORSIONAL)          --}}
         {{-- ========================================================= --}}
         @elseif ($viewMode === 'day')
-        <table class="cal-day-table">
-            <thead>
-                <tr>
-                    <th class="cal-head-cell" style="width: 72px;">Jam</th>
-                    <th class="cal-head-cell" style="width: auto; text-align: left; padding-left: 12px;">
-                        Agenda Tanggal {{ $dayDate->translatedFormat('d F Y') }} ({{ $daySchedules->count() }} Kegiatan)
-                    </th>
-                </tr>
-            </thead>
-            <tbody>
-                @if ($multiDaySchedules->isNotEmpty())
-                <tr>
-                    <td class="cal-hour-col" style="font-size: 10px; font-weight: 700;">Multi-Hari</td>
-                    <td class="cal-day-slot" style="background: #fafafa;">
-                        @foreach ($multiDaySchedules as $item)
-                        @php
-                        $cat = $item->category ?? 'pribadi';
-                        $pillStyle = match($cat) {
-                        'pekerjaan' => 'cal-cat-work',
-                        'desa' => 'cal-cat-village',
-                        'keluarga' => 'cal-cat-family',
-                        default => 'cal-cat-personal',
-                        };
-                        $startStr = \Carbon\Carbon::parse($item->start_time)->format('d M H:i');
-                        $endStr = $item->end_time ? \Carbon\Carbon::parse($item->end_time)->format('d M H:i') : '';
-                        $editUrl = $getEditUrl($item);
-                        @endphp
-                        <a
-                            href="{{ $editUrl }}"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="cal-day-card {{ $pillStyle }}">
-                            <div style="display: flex; justify-content: space-between; align-items: center;">
-                                <strong>{{ $item->title }}</strong>
-                                <span style="font-family: monospace; font-size: 11px;">
-                                    {{ $startStr }} – {{ $endStr }} WIB ({{ $item->duration_hours }} Jam)
-                                </span>
-                            </div>
-                            <div style="font-size: 11px; margin-top: 2px; opacity: 0.9;">
-                                📁 Proyek: {{ $item->project?->title ?: '-' }}
-                                @if (!empty($item->location_name))
-                                · 📍 {{ $item->location_name }}
-                                @else
-                                · 📍 -
-                                @endif
-                            </div>
-                        </a>
-                        @endforeach
-                    </td>
-                </tr>
-                @endif
+        @php
+        $dayGridStartHour = 5;
+        $dayGridEndHour = 23;
+        $dayHourPx = 48;
+        @endphp
+        <div class="cal-week-outer">
+            <div class="cal-day-head-grid">
+                <div class="cal-head-cell">Jam</div>
+                <div class="cal-head-cell" style="text-align: left; padding-left: 12px;">
+                    Agenda Tanggal {{ $dayDate->translatedFormat('d F Y') }} ({{ $daySchedules->count() }} Kegiatan)
+                </div>
+            </div>
 
-                @for ($hour = 5; $hour <= 23; $hour++)
+            @if ($multiDaySchedules->isNotEmpty())
+            <div style="display: grid; grid-template-columns: 72px minmax(0, 1fr); border-bottom: 1px solid #d1d5db; background: #fafafa;">
+                <div class="cal-hour-col" style="width: 72px; font-size: 10px; font-weight: 700;">Multi-Hari</div>
+                <div style="padding: 8px 10px; border-right: 1px solid #e5e7eb;">
+                    @foreach ($multiDaySchedules as $item)
                     @php
-                    $hourKey=str_pad($hour, 2, '0' , STR_PAD_LEFT);
-                    $slotItems=$schedulesByHour->get($hourKey, collect());
+                    $cat = $item->category ?? 'pribadi';
+                    $pillStyle = match($cat) {
+                    'pekerjaan' => 'cal-cat-work',
+                    'desa' => 'cal-cat-village',
+                    'keluarga' => 'cal-cat-family',
+                    default => 'cal-cat-personal',
+                    };
+                    $startStr = \Carbon\Carbon::parse($item->start_time)->format('d M H:i');
+                    $endStr = $item->end_time ? \Carbon\Carbon::parse($item->end_time)->format('d M H:i') : '';
+                    $editUrl = $getEditUrl($item);
                     @endphp
-                    <tr>
-                        <td class="cal-hour-col">{{ $hourKey }}:00</td>
-                        <td class="cal-day-slot">
-                            @foreach ($slotItems as $item)
-                            @php
-                            $cat = $item->category ?? 'pribadi';
-                            $pillStyle = match($cat) {
-                            'pekerjaan' => 'cal-cat-work',
-                            'desa' => 'cal-cat-village',
-                            'keluarga' => 'cal-cat-family',
-                            default => 'cal-cat-personal',
-                            };
-                            $startFormatted = \Carbon\Carbon::parse($item->start_time)->format('H:i');
-                            $editUrl = $getEditUrl($item);
-                            @endphp
-                            <a
-                                href="{{ $editUrl }}"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                class="cal-day-card {{ $pillStyle }}">
-                                <div style="display: flex; justify-content: space-between; align-items: center;">
-                                    <strong>{{ $item->title }}</strong>
-                                    <span style="font-family: monospace; font-size: 11px;">
-                                        {{ $startFormatted }} WIB ({{ $item->duration_hours }} Jam)
-                                    </span>
-                                </div>
-                                <div style="font-size: 11px; margin-top: 2px; opacity: 0.9;">
-                                    📁 Proyek: {{ $item->project?->title ?: '-' }}
-                                    @if (!empty($item->location_name))
-                                    · 📍 {{ $item->location_name }}
-                                    @else
-                                    · 📍 -
-                                    @endif
-                                </div>
-                            </a>
-                            @endforeach
-                        </td>
-                    </tr>
-                    @endfor
-            </tbody>
-        </table>
+                    <a
+                        href="{{ $editUrl }}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="cal-day-card {{ $pillStyle }}">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <strong>{{ $item->title }}</strong>
+                            <span style="font-family: monospace; font-size: 11px;">
+                                {{ $startStr }} – {{ $endStr }} WIB ({{ $item->duration_hours }} Jam)
+                            </span>
+                        </div>
+                        <div style="font-size: 11px; margin-top: 2px; opacity: 0.9;">
+                            📁 Proyek: {{ $item->project?->title ?: '-' }}
+                            · 📍 {{ $item->location_name ?: '-' }}
+                        </div>
+                    </a>
+                    @endforeach
+                </div>
+            </div>
+            @endif
+
+            <div class="cal-day-body-grid" style="--hour-px: {{ $dayHourPx }}px;">
+                <div class="cal-week-hours-col">
+                    @for ($hour = $dayGridStartHour; $hour <= $dayGridEndHour; $hour++)
+                        <div class="cal-hour-slot-label" style="border-right: 1px solid #d1d5db;">{{ str_pad($hour, 2, '0', STR_PAD_LEFT) }}:00</div>
+                @endfor
+            </div>
+
+            <div class="cal-week-day-col {{ $dayDate->isToday() ? 'today' : '' }}">
+                @for ($hour = $dayGridStartHour; $hour <= $dayGridEndHour; $hour++)
+                    <div class="cal-week-hour-bg">
+            </div>
+            @endfor
+
+            @foreach ($dayTimedBlocks as $block)
+            @php
+            $item = $block['schedule'];
+            $cat = $item->category ?? 'pribadi';
+            $pillStyle = match($cat) {
+            'pekerjaan' => 'cal-cat-work',
+            'desa' => 'cal-cat-village',
+            'keluarga' => 'cal-cat-family',
+            default => 'cal-cat-personal',
+            };
+            $topPx = ($block['start_hour_float'] - $dayGridStartHour) * $dayHourPx;
+            $heightPx = max(32, $block['span_hours'] * $dayHourPx);
+            $startFormatted = \Carbon\Carbon::parse($item->start_time)->format('H:i');
+            $endFormatted = \Carbon\Carbon::parse($item->start_time)->copy()->addMinutes((int) round($block['actual_hours'] * 60))->format('H:i');
+            $timeRangeLabel = "{$startFormatted} - {$endFormatted} WIB";
+            $tip = $buildTooltip($item, $timeRangeLabel, $block['actual_hours']);
+            $editUrl = $getEditUrl($item);
+            @endphp
+            <a
+                href="{{ $editUrl }}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="cal-week-duration-block {{ $pillStyle }}"
+                style="top: {{ $topPx }}px; height: {{ $heightPx }}px; z-index: {{ $block['z_index'] }}; left: 6px; right: 6px; padding: 6px 10px;"
+                title="{{ $tip }}">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                    <strong class="cal-week-block-title">{{ $item->title }}</strong>
+                    <span style="font-family: monospace; font-size: 11px; white-space: nowrap; font-weight: 700;">
+                        {{ $timeRangeLabel }} ({{ $block['actual_hours'] }} Jam)
+                    </span>
+                </div>
+                @if ($heightPx >= 44)
+                <div class="cal-week-block-meta" style="font-size: 11px;">
+                    📁 Proyek: {{ $item->project?->title ?: '-' }} · 📍 {{ $item->location_name ?: '-' }}
+                </div>
+                @endif
+            </a>
+            @endforeach
+        </div>
+        </div>
+        </div>
 
         {{-- ========================================================= --}}
         {{-- 4. TAMPILAN TAHUN (YEAR - 12 MINI KALENDER)               --}}
