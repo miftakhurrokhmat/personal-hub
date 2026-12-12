@@ -151,6 +151,44 @@ class MonthCalendarWidget extends Widget
         return $bars;
     }
 
+    protected function buildWeekTimedBlocks(Collection $singleEvents, int $gridStartHour = 6, int $gridEndHour = 23): array
+    {
+        $blocks = [];
+        $gridMaxHour = $gridEndHour + 1;
+
+        foreach ($singleEvents as $item) {
+            $start = Carbon::parse($item->start_time);
+            $startFloat = $start->hour + ($start->minute / 60);
+
+            $durationFromField = is_numeric($item->duration_hours) && (float) $item->duration_hours > 0
+                ? (float) $item->duration_hours
+                : 0.0;
+
+            $durationFromEnd = 0.0;
+            if (! empty($item->end_time)) {
+                $end = Carbon::parse($item->end_time);
+                if ($end->gt($start)) {
+                    $durationFromEnd = round($start->diffInMinutes($end) / 60, 2);
+                }
+            }
+
+            $rawDuration = max($durationFromField, $durationFromEnd, 1.0);
+
+            $clampedStart = max($startFloat, (float) $gridStartHour);
+            $clampedEnd = min($startFloat + $rawDuration, (float) $gridMaxHour);
+            $visibleDuration = max(0.5, round($clampedEnd - $clampedStart, 2));
+
+            $blocks[] = [
+                'schedule'        => $item,
+                'start_hour_float' => $clampedStart,
+                'span_hours'      => $visibleDuration,
+                'actual_hours'    => $rawDuration,
+            ];
+        }
+
+        return $blocks;
+    }
+
     protected function getViewData(): array
     {
         $date = Carbon::parse($this->currentDate);
@@ -208,12 +246,13 @@ class MonthCalendarWidget extends Widget
                 });
 
                 $weekDays[] = [
-                    'date'      => $dateStr,
-                    'dayName'   => $d->translatedFormat('D'),
-                    'dayNumber' => $d->day,
-                    'isToday'   => $d->isToday(),
-                    'isSunday'  => $d->isSunday(),
-                    'schedules' => $singleEvents,
+                    'date'        => $dateStr,
+                    'dayName'     => $d->translatedFormat('D'),
+                    'dayNumber'   => $d->day,
+                    'isToday'     => $d->isToday(),
+                    'isSunday'    => $d->isSunday(),
+                    'schedules'   => $singleEvents,
+                    'timedBlocks' => $this->buildWeekTimedBlocks($singleEvents, 6, 22),
                 ];
             }
 
