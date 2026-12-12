@@ -151,10 +151,9 @@ class AppServiceProvider extends ServiceProvider
                 });
 
 
-                window.L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-                    subdomains: 'abcd',
+                window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
                     maxZoom: 19,
-                    attribution: '&copy; OpenStreetMap &copy; CARTO'
+                    attribution: 'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, Esri Japan, METI, Esri China (Hong Kong), Esri (Thailand), TomTom, 2012'
                 }).addTo(this.map);
 
                 this.markers = [];
@@ -201,7 +200,7 @@ class AppServiceProvider extends ServiceProvider
             }
         };
     };
-    
+
 })();
 </script>
 HTML;
