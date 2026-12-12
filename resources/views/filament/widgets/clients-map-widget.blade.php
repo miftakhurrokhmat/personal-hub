@@ -5,116 +5,8 @@ $mapClients = $this->getMapClients();
 <x-filament-widgets::widget>
     <x-filament::section>
         <div
-            x-data="{
-                map: null,
-                markers: [],
-                clients: @js($mapClients),
-                indonesiaCenter: [-2.5489, 118.0149],
-                indonesiaZoom: 5,
-
-                init() {
-                    this.loadLeaflet().then(() => {
-                        this.$nextTick(() => this.renderMap());
-                    });
-                },
-
-                loadLeaflet() {
-                    return new Promise((resolve) => {
-                        if (!document.getElementById('leaflet-css')) {
-                            const link = document.createElement('link');
-                            link.id = 'leaflet-css';
-                            link.rel = 'stylesheet';
-                            link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-                            document.head.appendChild(link);
-                        }
-
-                        if (window.L) {
-                            resolve();
-                            return;
-                        }
-
-                        let script = document.getElementById('leaflet-js');
-                        if (!script) {
-                            script = document.createElement('script');
-                            script.id = 'leaflet-js';
-                            script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-                            script.onload = () => resolve();
-                            document.head.appendChild(script);
-                        } else {
-                            script.addEventListener('load', () => resolve());
-                        }
-                    });
-                },
-
-                renderMap() {
-                    const container = this.$refs.mapContainer;
-                    if (!container || !window.L) return;
-
-                    if (this.map) {
-                        this.map.remove();
-                        this.map = null;
-                    }
-
-                    this.map = L.map(container, {
-                        center: this.indonesiaCenter,
-                        zoom: this.indonesiaZoom,
-                        minZoom: 4,
-                        maxZoom: 18,
-                    });
-
-                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                        maxZoom: 19,
-                        attribution: '© <a href=" https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-            }).addTo(this.map);
-
-            this.markers = [];
-
-            this.clients.forEach((client) => {
-            const marker = L.marker([client.lat, client.lng]).addTo(this.map);
-
-            const popupHtml = `
-            <div style="min-width: 210px; font-size: 12px; line-height: 1.45; color: #1f2937;">
-                <div style="font-weight: 700; font-size: 13px; margin-bottom: 4px; color: #111827;">
-                    ${client.name}
-                </div>
-                <div><strong>Institusi:</strong> ${client.institution}</div>
-                <div><strong>Kategori:</strong> ${client.category}</div>
-                <div><strong>PIC:</strong> ${client.contact_person}</div>
-                <div><strong>Telp:</strong> ${client.phone}</div>
-                <div style="margin-top: 4px; font-family: monospace; font-size: 11px; color: #4b5563;">
-                    ${client.lat}, ${client.lng}
-                </div>
-                <div style="margin-top: 6px;">
-                    <a href="${client.edit_url}" style="color: #d97706; font-weight: 600; text-decoration: underline;">
-                        Edit Client →
-                    </a>
-                </div>
-            </div>
-            `;
-
-            marker.bindPopup(popupHtml);
-            this.markers.push(marker);
-            });
-
-            this.fitAllMarkers();
-            setTimeout(() => this.map && this.map.invalidateSize(), 250);
-            },
-
-            fitAllMarkers() {
-            if (!this.map) return;
-            if (this.markers.length > 0) {
-            const group = L.featureGroup(this.markers);
-            this.map.fitBounds(group.getBounds().pad(0.25), { maxZoom: 13 });
-            } else {
-            this.map.setView(this.indonesiaCenter, this.indonesiaZoom);
-            }
-            },
-
-            focusIndonesia() {
-            if (!this.map) return;
-            this.map.setView(this.indonesiaCenter, this.indonesiaZoom);
-            }
-            }">
+            x-data="clientsIndonesiaMap(@js($mapClients))"
+            x-init="init()">
             <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <h3 class="text-base font-bold text-gray-900 dark:text-white">
@@ -148,4 +40,131 @@ $mapClients = $this->getMapClients();
             </div>
         </div>
     </x-filament::section>
+
+    <script>
+        window.clientsIndonesiaMap = window.clientsIndonesiaMap || function(clients) {
+                return {
+                    map: null,
+                    markers: [],
+                    clients: clients || [],
+                    indonesiaCenter: [-2.5489, 118.0149],
+                    indonesiaZoom: 5,
+
+                    init() {
+                        this.loadLeaflet().then(() => {
+                            this.$nextTick(() => this.renderMap());
+                        });
+                    },
+
+                    loadLeaflet() {
+                        return new Promise((resolve) => {
+                            if (!document.getElementById('leaflet-css')) {
+                                const link = document.createElement('link');
+                                link.id = 'leaflet-css';
+                                link.rel = 'stylesheet';
+                                link.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+                                document.head.appendChild(link);
+                            }
+
+                            if (window.L) {
+                                resolve();
+                                return;
+                            }
+
+                            let script = document.getElementById('leaflet-js');
+                            if (!script) {
+                                script = document.createElement('script');
+                                script.id = 'leaflet-js';
+                                script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+                                script.onload = () => resolve();
+                                document.head.appendChild(script);
+                            } else {
+                                script.addEventListener('load', () => resolve());
+                            }
+                        });
+                    },
+
+                    escapeHtml(str) {
+                        return String(str ?? '-')
+                            .replace(/&/g, '&')
+                            .replace(/</g, '<')
+                            .replace(/>/g, '>')
+                            .replace(/"/g, '"')
+                            .replace(/'/g, ''
+                                ');
+                            },
+
+                            renderMap() {
+                                const container = this.$refs.mapContainer;
+                                if (!container || !window.L) return;
+
+                                if (this.map) {
+                                    this.map.remove();
+                                    this.map = null;
+                                }
+
+                                this.map = L.map(container, {
+                                    center: this.indonesiaCenter,
+                                    zoom: this.indonesiaZoom,
+                                    minZoom: 4,
+                                    maxZoom: 18,
+                                });
+
+                                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                                    maxZoom: 19,
+                                    attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>'
+                                }).addTo(this.map);
+
+                                this.markers = [];
+
+                                this.clients.forEach((client) => {
+                                    const marker = L.marker([client.lat, client.lng]).addTo(this.map);
+
+                                    const popupHtml = `
+                            <div style="min-width: 210px; font-size: 12px; line-height: 1.45; color: #1f2937;">
+                                <div style="font-weight: 700; font-size: 13px; margin-bottom: 4px; color: #111827;">
+                                    ${this.escapeHtml(client.name)}
+                                </div>
+                                <div><strong>Institusi:</strong> ${this.escapeHtml(client.institution)}</div>
+                                <div><strong>Kategori:</strong> ${this.escapeHtml(client.category)}</div>
+                                <div><strong>PIC:</strong> ${this.escapeHtml(client.contact_person)}</div>
+                                <div><strong>Telp:</strong> ${this.escapeHtml(client.phone)}</div>
+                                <div style="margin-top: 4px; font-family: monospace; font-size: 11px; color: #4b5563;">
+                                    ${client.lat}, ${client.lng}
+                                </div>
+                                <div style="margin-top: 6px;">
+                                    <a href="${client.edit_url}" style="color: #d97706; font-weight: 600; text-decoration: underline;">
+                                        Edit Client →
+                                    </a>
+                                </div>
+                            </div>
+                        `;
+
+                                    marker.bindPopup(popupHtml);
+                                    this.markers.push(marker);
+                                });
+
+                                this.fitAllMarkers();
+                                setTimeout(() => this.map && this.map.invalidateSize(), 250);
+                            },
+
+                            fitAllMarkers() {
+                                if (!this.map) return;
+                                if (this.markers.length > 0) {
+                                    const group = L.featureGroup(this.markers);
+                                    this.map.fitBounds(group.getBounds().pad(0.25), {
+                                        maxZoom: 13
+                                    });
+                                } else {
+                                    this.map.setView(this.indonesiaCenter, this.indonesiaZoom);
+                                }
+                            },
+
+                            focusIndonesia() {
+                                if (!this.map) return;
+                                this.map.setView(this.indonesiaCenter, this.indonesiaZoom);
+                            }
+                    };
+                };
+    </script>
 </x-filament-widgets::widget>
