@@ -5,6 +5,7 @@ namespace App\Filament\Widgets;
 use App\Models\Schedule;
 use App\Services\IslamicJavaneseCalendarService;
 use Carbon\Carbon;
+use Filament\Notifications\Notification;
 use Filament\Widgets\Widget;
 use Illuminate\Support\Collection;
 
@@ -35,6 +36,36 @@ class MonthCalendarWidget extends Widget
         $this->currentDate = $now->format('Y-m-d');
         $this->currentMonth = $now->format('Y-m');
         $this->emitPeriodUpdated();
+    }
+
+    public function createQuickSchedule(array $data): void
+    {
+        $validated = validator($data, [
+            'title'         => ['required', 'string', 'max:255'],
+            'date'          => ['required', 'date'],
+            'start_time'    => ['required', 'date_format:H:i'],
+            'end_time'      => ['required', 'date_format:H:i', 'after:start_time'],
+            'category'      => ['nullable', 'in:pekerjaan,desa,keluarga,pribadi'],
+            'location_name' => ['nullable', 'string', 'max:255'],
+        ])->validate();
+
+        $start = Carbon::parse("{$validated['date']} {$validated['start_time']}:00");
+        $end = Carbon::parse("{$validated['date']} {$validated['end_time']}:00");
+        $durationHours = round($start->diffInMinutes($end) / 60, 2);
+
+        Schedule::create([
+            'title'          => $validated['title'],
+            'start_time'     => $start,
+            'end_time'       => $end,
+            'duration_hours' => $durationHours,
+            'category'       => $validated['category'] ?? 'pekerjaan',
+            'location_name'  => $validated['location_name'] ?? null,
+        ]);
+
+        Notification::make()
+            ->title('Jadwal berhasil ditambahkan')
+            ->success()
+            ->send();
     }
 
     public function toggleCategory(string $category): void

@@ -857,7 +857,98 @@
                     project: '',
                     location: ''
                 },
+                dragStartHour: 5,
+                dragEndHour: 24,
+                dragHourPx: 48,
+                dragSnapMin: 15,
+                isDragging: false,
+                dragDate: '',
+                anchorMin: 0,
+                dragStartMin: 0,
+                dragEndMin: 0,
+                modalOpen: false,
+                submitting: false,
+                form: {
+                    title: '',
+                    date: '',
+                    start_time: '08:00',
+                    end_time: '09:00',
+                    category: 'pekerjaan',
+                    location_name: ''
+                },
+                yToMinutes(clientY) {
+                    const el = this.$refs.dayGridArea;
+                    if (!el) return this.dragStartHour * 60;
+                    const rect = el.getBoundingClientRect();
+                    const offsetY = Math.max(0, Math.min(clientY - rect.top, rect.height));
+                    const rawMin = (this.dragStartHour * 60) + (offsetY / this.dragHourPx) * 60;
+                    const snapped = Math.round(rawMin / this.dragSnapMin) * this.dragSnapMin;
+                    return Math.max(this.dragStartHour * 60, Math.min(snapped, this.dragEndHour * 60));
+                },
+                formatMinutes(totalMin) {
+                    const clamped = Math.min(totalMin, (23 * 60) + 59);
+                    const h = String(Math.floor(clamped / 60)).padStart(2, '0');
+                    const m = String(clamped % 60).padStart(2, '0');
+                    return `${h}:${m}`;
+                },
+                get selectionTopPx() {
+                    return ((this.dragStartMin - (this.dragStartHour * 60)) / 60) * this.dragHourPx;
+                },
+                get selectionHeightPx() {
+                    return Math.max(20, ((this.dragEndMin - this.dragStartMin) / 60) * this.dragHourPx);
+                },
+                onDayDragStart(e, dateStr) {
+                    if (this.modalOpen) return;
+                    if (e.pointerType === 'mouse' && e.button !== 0) return;
+                    if (e.target.closest('[data-event-item]')) return;
+
+                    this.hideTip();
+                    const minVal = this.yToMinutes(e.clientY);
+                    this.isDragging = true;
+                    this.dragDate = dateStr;
+                    this.anchorMin = minVal;
+                    this.dragStartMin = minVal;
+                    this.dragEndMin = Math.min(minVal + 30, this.dragEndHour * 60);
+                },
+                onDayDragMove(e) {
+                    if (!this.isDragging) return;
+                    const curMin = this.yToMinutes(e.clientY);
+                    if (curMin >= this.anchorMin) {
+                        this.dragStartMin = this.anchorMin;
+                        this.dragEndMin = Math.max(curMin, this.anchorMin + this.dragSnapMin);
+                    } else {
+                        this.dragStartMin = curMin;
+                        this.dragEndMin = this.anchorMin;
+                    }
+                },
+                onDayDragEnd() {
+                    if (!this.isDragging) return;
+                    this.isDragging = false;
+
+                    this.form.title = '';
+                    this.form.location_name = '';
+                    this.form.date = this.dragDate;
+                    this.form.start_time = this.formatMinutes(this.dragStartMin);
+                    this.form.end_time = this.formatMinutes(this.dragEndMin);
+                    this.modalOpen = true;
+
+                    this.$nextTick(() => this.$refs.titleInput?.focus());
+                },
+                closeQuickModal() {
+                    this.modalOpen = false;
+                },
+                async submitQuickSchedule() {
+                    if (this.submitting) return;
+                    this.submitting = true;
+                    try {
+                        await this.$wire.createQuickSchedule({ ...this.form });
+                        this.modalOpen = false;
+                    } finally {
+                        this.submitting = false;
+                    }
+                },
                 showTip(e, payload) {
+                    if (this.isDragging) return;
                     const pad = 14;
                     const tipW = 305;
                     const tipH = 155;
@@ -879,7 +970,7 @@
                     };
                 },
                 moveTip(e) {
-                    if (!this.hoverTip.visible) return;
+                    if (!this.hoverTip.visible || this.isDragging) return;
                     const pad = 14;
                     const tipW = 305;
                     const tipH = 155;
@@ -900,6 +991,7 @@
                     this.hoverTip.visible = false;
                 },
                 handleShortcut(e) {
+                    if (this.modalOpen) return;
                     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || e.target.isContentEditable) return;
                     if (e.ctrlKey || e.metaKey || e.altKey) return;
 
@@ -911,6 +1003,8 @@
                     if (key === 't') $wire.goToToday();
                 }
             }"
+            @pointermove.window="onDayDragMove($event)"
+            @pointerup.window="onDayDragEnd($event)"
             @keydown.window="handleShortcut($event)"
             @scroll.window="hideTip()">
 
@@ -1039,16 +1133,13 @@
 
                 @foreach ($weeks as $week)
                 <div class="cal-week-row">
-                    {{-- Background Grid Kolom Hari --}}
                     <div class="cal-week-bg-grid">
                         @foreach ($week['days'] as $dayData)
                         <div class="cal-bg-cell {{ ! $dayData['isCurrentMonth'] ? 'other-month' : '' }} {{ $dayData['isToday'] ? 'today' : '' }}"></div>
                         @endforeach
                     </div>
 
-                    {{-- Foreground Konten: Angka Tanggal + Pasaran/Hijriah + Spanning Bar + Event Harian --}}
                     <div class="cal-week-fg">
-                        {{-- Baris Angka Tanggal + Pasaran Jawa & Hijriah --}}
                         <div class="cal-date-num-row">
                             @foreach ($week['days'] as $dayData)
                             @php
@@ -1077,7 +1168,6 @@
                             @endforeach
                         </div>
 
-                        {{-- Baris Event Multi-Hari Membentang --}}
                         @if (! empty($week['multiDayBars']))
                         <div class="cal-span-grid">
                             @foreach ($week['multiDayBars'] as $bar)
@@ -1116,7 +1206,6 @@
                         </div>
                         @endif
 
-                        {{-- Baris Event Harian (1 Hari) --}}
                         <div class="cal-single-events-row">
                             @foreach ($week['days'] as $dayData)
                             <div class="cal-single-cell {{ ! $dayData['isCurrentMonth'] ? 'other-month' : '' }}">
@@ -1297,7 +1386,7 @@
         </div>
 
         {{-- ========================================================= --}}
-        {{-- 3. TAMPILAN HARI (DAY - BLOK DURASI PROPORSIONAL)          --}}
+        {{-- 3. TAMPILAN HARI (DAY - BLOK DURASI + DRAG TO CREATE)      --}}
         {{-- ========================================================= --}}
         @elseif ($viewMode === 'day')
         @php
@@ -1361,11 +1450,27 @@
                 @endfor
             </div>
 
-            <div class="cal-week-day-col {{ $dayDate->isToday() ? 'today' : '' }}">
+            <div
+                x-ref="dayGridArea"
+                @pointerdown="onDayDragStart($event, '{{ $dayDate->format('Y-m-d') }}')"
+                :style="isDragging ? 'touch-action: none; cursor: ns-resize;' : 'cursor: crosshair;'"
+                class="cal-week-day-col {{ $dayDate->isToday() ? 'today' : '' }}">
                 @for ($hour = $dayGridStartHour; $hour <= $dayGridEndHour; $hour++)
                     <div class="cal-week-hour-bg">
             </div>
             @endfor
+
+            <template x-if="isDragging || modalOpen">
+                <div
+                    :style="`position: absolute; left: 6px; right: 6px; top: ${selectionTopPx}px; height: ${selectionHeightPx}px; background: rgba(22, 163, 74, 0.16); border: 1.5px solid #16a34a; border-radius: 6px; padding: 5px 10px; pointer-events: none; z-index: 50; box-sizing: border-box;`">
+                    <div style="font-size: 12px; font-weight: 700; color: #15803d;">
+                        <span x-text="form.title || '(Jadwal Baru)'"></span>
+                    </div>
+                    <div style="font-size: 11px; font-weight: 600; color: #166534; font-family: monospace;">
+                        <span x-text="`${form.start_time} – ${form.end_time} WIB`"></span>
+                    </div>
+                </div>
+            </template>
 
             @foreach ($dayTimedBlocks as $block)
             @php
@@ -1387,6 +1492,7 @@
             $editUrl = $getEditUrl($item);
             @endphp
             <div
+                data-event-item
                 class="cal-week-block-wrap"
                 style="top: {{ $topPx }}px; height: {{ $heightPx }}px; z-index: {{ $block['z_index'] }}; left: 6px; right: 6px;"
                 @mouseenter="showTip($event, @js($tipData))"
@@ -1502,6 +1608,8 @@
             <span>• <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#10b981;"></span> / bingkai hijau = Awal bulan Hijriah</span>
         </div>
         @endif
+
+        @include('filament.widgets.partials.calendar-quick-create-modal')
         </div>
     </x-filament::section>
 </x-filament-widgets::widget>
