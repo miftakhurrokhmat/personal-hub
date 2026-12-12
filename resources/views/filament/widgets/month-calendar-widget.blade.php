@@ -6,68 +6,142 @@
                 font-family: inherit;
             }
 
+            /* Baris 1: Judul & Navigasi Utama */
             .cal-nav-bar {
                 display: flex;
                 flex-wrap: wrap;
                 justify-content: space-between;
                 align-items: center;
-                gap: 10px;
+                gap: 12px;
                 padding-bottom: 12px;
                 margin-bottom: 12px;
                 border-bottom: 1px solid #e5e7eb;
+            }
+
+            .cal-brand-group {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                flex-wrap: wrap;
+            }
+
+            .cal-period-badge {
+                background: #fef3c7;
+                color: #b45309;
+                padding: 4px 10px;
+                border-radius: 7px;
+                font-weight: 700;
+                font-size: 12.5px;
+                border: 1px solid #fde68a;
+                line-height: 1.2;
+            }
+
+            .cal-controls-group {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                flex-wrap: wrap;
+            }
+
+            /* Baris 2: Layer Kalender (Jawa/Hijriah) + Filter Kategori */
+            .cal-subbar {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                padding: 8px 12px;
+                margin-bottom: 14px;
+                border-radius: 10px;
+                background: #f9fafb;
+                border: 1px solid #e5e7eb;
+            }
+
+            .cal-layer-group {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                flex-wrap: wrap;
+            }
+
+            .cal-layer-btn {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                height: 28px;
+                padding: 0 11px;
+                font-size: 11.5px;
+                font-weight: 600;
+                border-radius: 7px;
+                border: 1px solid #d1d5db;
+                background: #ffffff;
+                color: #4b5563;
+                cursor: pointer;
+                transition: all 0.15s ease;
+            }
+
+            .cal-layer-btn:hover {
+                background: #f3f4f6;
+            }
+
+            .cal-layer-btn.active-jawa {
+                background: #fef3c7;
+                color: #92400e;
+                border-color: #f59e0b;
+            }
+
+            .cal-layer-btn.active-hijri {
+                background: #ecfdf5;
+                color: #065f46;
+                border-color: #10b981;
+            }
+
+            .cal-meta-pill {
+                display: inline-flex;
+                align-items: center;
+                height: 28px;
+                padding: 0 10px;
+                border-radius: 7px;
+                background: #ffffff;
+                border: 1px solid #a7f3d0;
+                color: #047857;
+                font-size: 11.5px;
+                font-weight: 600;
             }
 
             .cal-legend-bar {
                 display: flex;
                 flex-wrap: wrap;
                 align-items: center;
-                gap: 10px;
-                margin-bottom: 12px;
-                font-size: 12px;
+                gap: 6px;
+                font-size: 11.5px;
                 color: #4b5563;
             }
 
             .cal-filter-pill {
                 display: inline-flex;
                 align-items: center;
-                gap: 5px;
-                padding: 3px 10px;
+                gap: 6px;
+                height: 28px;
+                padding: 0 10px;
                 border-radius: 9999px;
                 border: 1px solid #d1d5db;
                 background: #ffffff;
                 color: #374151;
-                font-size: 12px;
+                font-size: 11.5px;
+                font-weight: 500;
                 cursor: pointer;
                 transition: all 0.15s ease;
             }
 
+            .cal-filter-pill:hover {
+                border-color: #9ca3af;
+            }
+
             .cal-filter-pill.inactive {
-                opacity: 0.45;
+                opacity: 0.48;
                 text-decoration: line-through;
                 background: #f3f4f6;
-            }
-
-            .cal-layer-btn {
-                padding: 4px 10px;
-                font-size: 11px;
-                font-weight: 700;
-                border-radius: 7px;
-                border: 1px solid #d1d5db;
-                background: #ffffff;
-                color: #6b7280;
-                cursor: pointer;
-            }
-
-            .cal-layer-btn.active-jawa {
-                background: #fef3c7;
-                color: #b45309;
-                border-color: #f59e0b;
-            }
-
-            .cal-layer-btn.active-hijri {
-                background: #ecfdf5;
-                color: #047857;
-                border-color: #10b981;
             }
 
             .cal-dot-mark {
@@ -75,6 +149,7 @@
                 width: 8px;
                 height: 8px;
                 border-radius: 50%;
+                flex-shrink: 0;
             }
 
             /* Month Grid Berbasis CSS Grid agar Bar Multi-Hari Membentang Lurus Ala Google Calendar */
@@ -82,6 +157,7 @@
                 border-top: 1px solid #d1d5db;
                 border-left: 1px solid #d1d5db;
                 background: #ffffff;
+                border-radius: 8px;
                 overflow: hidden;
             }
 
@@ -94,7 +170,7 @@
             .cal-head-cell {
                 background-color: #f3f4f6;
                 color: #374151;
-                font-size: 13px;
+                font-size: 12.5px;
                 font-weight: 700;
                 text-align: center;
                 padding: 8px 4px;
@@ -320,14 +396,15 @@
             .cal-view-btn {
                 display: inline-flex;
                 align-items: center;
-                gap: 8px;
-                padding: 5px 12px;
+                gap: 7px;
+                height: 28px;
+                padding: 0 11px;
                 font-size: 12px;
                 font-weight: 600;
                 color: #374151;
                 background: #ffffff;
                 border: 1px solid #d1d5db;
-                border-radius: 8px;
+                border-radius: 7px;
                 cursor: pointer;
                 box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
             }
@@ -385,6 +462,7 @@
                 border-top: 1px solid #d1d5db;
                 border-left: 1px solid #d1d5db;
                 background: #ffffff;
+                border-radius: 8px;
                 overflow-x: auto;
                 overflow-y: visible;
             }
@@ -783,38 +861,15 @@
                 <div class="cal-custom-tooltip-row"><strong>• Tempat / Link:</strong> <span x-text="hoverTip.location"></span></div>
             </div>
 
-            {{-- Toolbar Navigasi, Layer Kalender & Switcher Mode --}}
+            {{-- Baris 1: Judul & Navigasi Utama --}}
             <div class="cal-nav-bar">
-                <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                    <span style="font-size: 20px;">🗓️</span>
-                    <strong style="font-size: 17px; color: #111827;">Agenda & Kalender Kegiatan</strong>
-                    <span style="background: #fef3c7; color: #b45309; padding: 3px 10px; border-radius: 6px; font-weight: 700; font-size: 13px; border: 1px solid #fde68a;">
-                        {{ $periodTitle }}
-                    </span>
-                    @if ($activeDateSummary !== '')
-                    <span style="background: #ecfdf5; color: #047857; padding: 3px 10px; border-radius: 6px; font-weight: 600; font-size: 12px; border: 1px solid #a7f3d0;">
-                        {{ $activeDateSummary }}
-                    </span>
-                    @endif
+                <div class="cal-brand-group">
+                    <span style="font-size: 20px; line-height: 1;">🗓️</span>
+                    <strong style="font-size: 17px; color: #111827; line-height: 1.2;">Agenda & Kalender Kegiatan</strong>
+                    <span class="cal-period-badge">{{ $periodTitle }}</span>
                 </div>
 
-                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                    <button
-                        type="button"
-                        wire:click="$toggle('showJavanese')"
-                        title="Tampilkan / sembunyikan Pasaran Jawa"
-                        class="cal-layer-btn {{ $showJavanese ? 'active-jawa' : '' }}">
-                        Pasaran Jawa
-                    </button>
-
-                    <button
-                        type="button"
-                        wire:click="$toggle('showHijri')"
-                        title="Tampilkan / sembunyikan Kalender Hijriah"
-                        class="cal-layer-btn {{ $showHijri ? 'active-hijri' : '' }}">
-                        Kalender Hijriah
-                    </button>
-
+                <div class="cal-controls-group">
                     <x-filament::button wire:click="goToToday" size="xs" color="gray" title="Kembali ke Hari Ini (T)">
                         Hari Ini
                     </x-filament::button>
@@ -850,30 +905,54 @@
                 </div>
             </div>
 
-            {{-- Filter Kategori Interaktif --}}
-            <div class="cal-legend-bar">
-                @foreach ($categoryFilters as $catKey => $cfg)
-                @php
-                $isActive = in_array($catKey, $activeCategories, true);
-                @endphp
-                <button
-                    type="button"
-                    wire:click="toggleCategory('{{ $catKey }}')"
-                    class="cal-filter-pill {{ ! $isActive ? 'inactive' : '' }}"
-                    title="Klik untuk menyaring kategori">
-                    <span class="cal-dot-mark" style="background: {{ $cfg['color'] }};"></span>
-                    <span>{{ $cfg['label'] }}</span>
-                </button>
-                @endforeach
-
-                @if (count($activeCategories) < count($categoryFilters))
+            {{-- Baris 2: Layer Kalender & Filter Kategori --}}
+            <div class="cal-subbar">
+                <div class="cal-layer-group">
                     <button
-                    type="button"
-                    wire:click="resetCategories"
-                    style="font-size: 11px; font-weight: 700; color: #b45309; text-decoration: underline; background: transparent; border: none; cursor: pointer;">
-                    Reset Filter
+                        type="button"
+                        wire:click="$toggle('showJavanese')"
+                        title="Tampilkan / sembunyikan Pasaran Jawa"
+                        class="cal-layer-btn {{ $showJavanese ? 'active-jawa' : '' }}">
+                        <span>Pasaran Jawa</span>
                     </button>
+
+                    <button
+                        type="button"
+                        wire:click="$toggle('showHijri')"
+                        title="Tampilkan / sembunyikan Kalender Hijriah"
+                        class="cal-layer-btn {{ $showHijri ? 'active-hijri' : '' }}">
+                        <span>Kalender Hijriah</span>
+                    </button>
+
+                    @if ($activeDateSummary !== '')
+                    <span class="cal-meta-pill">{{ $activeDateSummary }}</span>
                     @endif
+                </div>
+
+                <div class="cal-legend-bar">
+                    @foreach ($categoryFilters as $catKey => $cfg)
+                    @php
+                    $isActive = in_array($catKey, $activeCategories, true);
+                    @endphp
+                    <button
+                        type="button"
+                        wire:click="toggleCategory('{{ $catKey }}')"
+                        class="cal-filter-pill {{ ! $isActive ? 'inactive' : '' }}"
+                        title="Klik untuk menyaring kategori">
+                        <span class="cal-dot-mark" style="background: {{ $cfg['color'] }};"></span>
+                        <span>{{ $cfg['label'] }}</span>
+                    </button>
+                    @endforeach
+
+                    @if (count($activeCategories) < count($categoryFilters))
+                        <button
+                        type="button"
+                        wire:click="resetCategories"
+                        style="font-size: 11px; font-weight: 700; color: #b45309; text-decoration: underline; background: transparent; border: none; cursor: pointer; padding: 0 4px;">
+                        Reset
+                        </button>
+                        @endif
+                </div>
             </div>
 
             {{-- ========================================================= --}}
