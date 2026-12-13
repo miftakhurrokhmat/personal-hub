@@ -3,15 +3,12 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\ClientResource\Pages;
-use App\Filament\Resources\ClientResource\RelationManagers;
 use App\Models\Client;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class ClientResource extends Resource
 {
@@ -28,38 +25,6 @@ class ClientResource extends Resource
 
     public static function form(Form $form): Form
     {
-        // return $form
-        //     ->schema([
-        //         Forms\Components\TextInput::make('city_id')
-        //             ->numeric()
-        //             ->default(null),
-        //         Forms\Components\TextInput::make('name')
-        //             ->required()
-        //             ->maxLength(255),
-        //         Forms\Components\TextInput::make('institution')
-        //             ->maxLength(255)
-        //             ->default(null),
-        //         Forms\Components\Textarea::make('address')
-        //             ->columnSpanFull(),
-        //         Forms\Components\TextInput::make('latitude')
-        //             ->numeric()
-        //             ->default(null),
-        //         Forms\Components\TextInput::make('longitude')
-        //             ->numeric()
-        //             ->default(null),
-        //         Forms\Components\TextInput::make('category')
-        //             ->required(),
-        //         Forms\Components\TextInput::make('contact_person')
-        //             ->maxLength(255)
-        //             ->default(null),
-        //         Forms\Components\TextInput::make('phone')
-        //             ->tel()
-        //             ->maxLength(255)
-        //             ->default(null),
-        //         Forms\Components\Textarea::make('notes')
-        //             ->columnSpanFull(),
-        //     ]);
-
         return $form
             ->schema([
                 Forms\Components\Section::make('Profil Klien / Instansi')
@@ -75,12 +40,12 @@ class ClientResource extends Resource
                             ->label('Institusi / Perusahaan'),
                         Forms\Components\Select::make('category')
                             ->options([
-                                'kampus' => 'Kampus / Perguruan Tinggi',
-                                'lsp' => 'Lembaga Sertifikasi Profesi (LSP)',
+                                'kampus'         => 'Kampus / Perguruan Tinggi',
+                                'lsp'            => 'Lembaga Sertifikasi Profesi (LSP)',
                                 'mitra_training' => 'Mitra Training / Korporat',
-                                'klien_it' => 'Klien Proyek IT / Software House',
-                                'desa' => 'Pemerintah Desa / Warga',
-                                'lainnya' => 'Lainnya',
+                                'klien_it'       => 'Klien Proyek IT / Software House',
+                                'desa'           => 'Pemerintah Desa / Warga',
+                                'lainnya'        => 'Lainnya',
                             ])
                             ->required()
                             ->label('Kategori'),
@@ -90,13 +55,18 @@ class ClientResource extends Resource
                             ->preload()
                             ->nullable()
                             ->label('Kota / Kabupaten'),
+                        Forms\Components\DatePicker::make('partner_from')
+                            ->nullable()
+                            ->native(false)
+                            ->displayFormat('d M Y')
+                            ->label('Mitra Sejak'),
                         Forms\Components\Textarea::make('address')
                             ->nullable()
                             ->columnSpanFull()
                             ->label('Alamat Lengkap'),
                     ])->columns(2),
 
-                Forms\Components\Section::make('Kontak & Titik Lokasi')
+                Forms\Components\Section::make('Kontak & Media Sosial')
                     ->schema([
                         Forms\Components\TextInput::make('contact_person')
                             ->nullable()
@@ -107,6 +77,45 @@ class ClientResource extends Resource
                             ->nullable()
                             ->maxLength(255)
                             ->label('No. Telepon / WhatsApp'),
+                        Forms\Components\TextInput::make('email')
+                            ->email()
+                            ->nullable()
+                            ->maxLength(255)
+                            ->label('Email'),
+                        Forms\Components\TextInput::make('website')
+                            ->url()
+                            ->nullable()
+                            ->maxLength(255)
+                            ->placeholder('https://contoh.id')
+                            ->label('Website'),
+                        Forms\Components\TextInput::make('link_fb')
+                            ->url()
+                            ->nullable()
+                            ->maxLength(255)
+                            ->placeholder('https://facebook.com/...')
+                            ->label('Link Facebook'),
+                        Forms\Components\TextInput::make('link_insta')
+                            ->url()
+                            ->nullable()
+                            ->maxLength(255)
+                            ->placeholder('https://instagram.com/...')
+                            ->label('Link Instagram'),
+                        Forms\Components\TextInput::make('link_x')
+                            ->url()
+                            ->nullable()
+                            ->maxLength(255)
+                            ->placeholder('https://x.com/...')
+                            ->label('Link X'),
+                        Forms\Components\TextInput::make('link_twitter')
+                            ->url()
+                            ->nullable()
+                            ->maxLength(255)
+                            ->placeholder('https://twitter.com/...')
+                            ->label('Link Twitter'),
+                    ])->columns(2),
+
+                Forms\Components\Section::make('Titik Lokasi & Catatan')
+                    ->schema([
                         Forms\Components\TextInput::make('latitude')
                             ->numeric()
                             ->nullable()
@@ -134,17 +143,39 @@ class ClientResource extends Resource
                     ->searchable(),
                 Tables\Columns\TextColumn::make('institution')
                     ->searchable(),
+                Tables\Columns\TextColumn::make('category'),
+                Tables\Columns\TextColumn::make('contact_person')
+                    ->searchable(),
+                Tables\Columns\TextColumn::make('phone')
+                    ->searchable(),
+                Tables\Columns\TextColumn::make('email')
+                    ->searchable()
+                    ->toggleable(),
+                Tables\Columns\TextColumn::make('website')
+                    ->searchable()
+                    ->toggleable(),
+                Tables\Columns\TextColumn::make('partner_from')
+                    ->date('d M Y')
+                    ->sortable()
+                    ->toggleable(),
+                Tables\Columns\TextColumn::make('link_fb')
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('link_insta')
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('link_x')
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
+                Tables\Columns\TextColumn::make('link_twitter')
+                    ->searchable()
+                    ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('latitude')
                     ->numeric()
                     ->sortable(),
                 Tables\Columns\TextColumn::make('longitude')
                     ->numeric()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('category'),
-                Tables\Columns\TextColumn::make('contact_person')
-                    ->searchable(),
-                Tables\Columns\TextColumn::make('phone')
-                    ->searchable(),
                 Tables\Columns\TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()
@@ -169,17 +200,15 @@ class ClientResource extends Resource
 
     public static function getRelations(): array
     {
-        return [
-            //
-        ];
+        return [];
     }
 
     public static function getPages(): array
     {
         return [
-            'index' => Pages\ListClients::route('/'),
+            'index'  => Pages\ListClients::route('/'),
             'create' => Pages\CreateClient::route('/create'),
-            'edit' => Pages\EditClient::route('/{record}/edit'),
+            'edit'   => Pages\EditClient::route('/{record}/edit'),
         ];
     }
 }

@@ -10,38 +10,35 @@ class ClientsMapWidget extends Widget
     protected static string $view = 'filament.widgets.clients-map-widget';
     protected int | string | array $columnSpan = 'full';
 
+    /**
+     * @return array<int, array<string, mixed>>
+     */
     public function getMapClients(): array
     {
         return Client::query()
             ->whereNotNull('latitude')
             ->whereNotNull('longitude')
-            ->where('latitude', '!=', '')
-            ->where('longitude', '!=', '')
-            ->orderBy('name')
             ->get()
             ->map(function (Client $client): array {
-                $lat = (float) $client->latitude;
-                $lng = (float) $client->longitude;
-
-                if ($lat === 0.0 && $lng === 0.0) {
-                    return null;
-                }
-
                 return [
                     'id'             => $client->id,
                     'name'           => $client->name,
-                    'institution'    => $client->institution ?: '-',
-                    'category'       => $client->category ?: 'lainnya',
-                    'contact_person' => $client->contact_person ?: '-',
-                    'phone'          => $client->phone ?: '-',
-                    'lat'            => $lat,
-                    'lng'            => $lng,
-                    'edit_url'       => \Illuminate\Support\Facades\Route::has('filament.admin.resources.clients.edit')
-                        ? route('filament.admin.resources.clients.edit', ['record' => $client->id])
-                        : url("/admin/clients/{$client->id}/edit"),
+                    'institution'    => $client->institution,
+                    'category'       => $client->category,
+                    'contact_person' => $client->contact_person,
+                    'phone'          => $client->phone,
+                    'email'          => $client->email,
+                    'website'        => $client->website,
+                    'link_fb'        => $client->link_fb,
+                    'link_insta'     => $client->link_insta,
+                    'link_x'         => $client->link_x,
+                    'link_twitter'   => $client->link_twitter,
+                    'partner_from'   => $client->partner_from?->format('d M Y'),
+                    'lat'            => (float) $client->latitude,
+                    'lng'            => (float) $client->longitude,
+                    'edit_url'       => route('filament.admin.resources.clients.edit', ['record' => $client->id]),
                 ];
             })
-            ->filter()
             ->values()
             ->all();
     }

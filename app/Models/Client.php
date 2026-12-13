@@ -10,6 +10,15 @@ class Client extends Model
 {
     protected $guarded = ['id'];
 
+    protected function casts(): array
+    {
+        return [
+            'partner_from' => 'date',
+            'latitude'     => 'float',
+            'longitude'    => 'float',
+        ];
+    }
+
     // Relasi ke City (Kota/Kabupaten)
     public function city(): BelongsTo
     {

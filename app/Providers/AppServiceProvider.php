@@ -60,9 +60,19 @@ class AppServiceProvider extends ServiceProvider
         });
     }
 
+    function sanitizeHttpUrl(url) {
+        if (!url) return null;
+        try {
+            var parsed = new URL(String(url).trim());
+            return (parsed.protocol === 'http:' || parsed.protocol === 'https:') ? parsed.href : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
     function buildPopupNode(client) {
         var wrap = document.createElement('div');
-        wrap.style.minWidth = '210px';
+        wrap.style.minWidth = '220px';
         wrap.style.fontSize = '12px';
         wrap.style.lineHeight = '1.45';
         wrap.style.color = '#1f2937';
@@ -79,17 +89,70 @@ class AppServiceProvider extends ServiceProvider
             ['Institusi: ', client.institution],
             ['Kategori: ', client.category],
             ['PIC: ', client.contact_person],
-            ['Telp: ', client.phone]
+            ['Telp: ', client.phone],
+            ['Email: ', client.email],
+            ['Mitra Sejak: ', client.partner_from]
         ];
 
         rows.forEach(function (pair) {
+            if (!pair[1]) return;
             var line = document.createElement('div');
             var bold = document.createElement('strong');
             bold.textContent = pair[0];
             line.appendChild(bold);
-            line.appendChild(document.createTextNode(pair[1] || '-'));
+            line.appendChild(document.createTextNode(pair[1]));
             wrap.appendChild(line);
         });
+
+        var safeWebsite = sanitizeHttpUrl(client.website);
+        if (safeWebsite) {
+            var webLine = document.createElement('div');
+            var webBold = document.createElement('strong');
+            webBold.textContent = 'Website: ';
+            webLine.appendChild(webBold);
+
+            var webAnchor = document.createElement('a');
+            webAnchor.href = safeWebsite;
+            webAnchor.target = '_blank';
+            webAnchor.rel = 'noopener noreferrer';
+            webAnchor.style.color = '#2563eb';
+            webAnchor.style.textDecoration = 'underline';
+            webAnchor.textContent = client.website;
+            webLine.appendChild(webAnchor);
+            wrap.appendChild(webLine);
+        }
+
+        var socialItems = [
+            ['FB', client.link_fb],
+            ['IG', client.link_insta],
+            ['X', client.link_x],
+            ['Twitter', client.link_twitter]
+        ].filter(function (entry) {
+            return Boolean(sanitizeHttpUrl(entry[1]));
+        });
+
+        if (socialItems.length > 0) {
+            var socLine = document.createElement('div');
+            var socBold = document.createElement('strong');
+            socBold.textContent = 'Sosmed: ';
+            socLine.appendChild(socBold);
+
+            socialItems.forEach(function (entry, idx) {
+                if (idx > 0) {
+                    socLine.appendChild(document.createTextNode(' · '));
+                }
+                var a = document.createElement('a');
+                a.href = sanitizeHttpUrl(entry[1]);
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                a.style.color = '#2563eb';
+                a.style.textDecoration = 'underline';
+                a.textContent = entry[0];
+                socLine.appendChild(a);
+            });
+
+            wrap.appendChild(socLine);
+        }
 
         var coords = document.createElement('div');
         coords.style.marginTop = '4px';
@@ -150,10 +213,9 @@ class AppServiceProvider extends ServiceProvider
                     maxZoom: 18
                 });
 
-
                 window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
                     maxZoom: 19,
-                    attribution: 'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, Esri Japan, METI, Esri China (Hong Kong), Esri (Thailand), TomTom, 2012'
+                    attribution: 'Tiles © Esri — Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, Esri Japan, METI, Esri China (Hong Kong), Esri (Thailand), TomTom, 2012'
                 }).addTo(this.map);
 
                 this.markers = [];
