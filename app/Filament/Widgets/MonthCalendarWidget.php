@@ -21,6 +21,7 @@ class MonthCalendarWidget extends Widget
 
     public bool $showJavanese = true;
     public bool $showHijri = true;
+    public bool $showBpModal = false;
 
     /** @var array<int, string> */
     public array $activeCategories = [
@@ -36,6 +37,16 @@ class MonthCalendarWidget extends Widget
         $this->currentDate = $now->format('Y-m-d');
         $this->currentMonth = $now->format('Y-m');
         $this->emitPeriodUpdated();
+    }
+
+    public function openBpModal(): void
+    {
+        $this->showBpModal = true;
+    }
+
+    public function closeBpModal(): void
+    {
+        $this->showBpModal = false;
     }
 
     public function createQuickSchedule(array $data): void
@@ -97,6 +108,8 @@ class MonthCalendarWidget extends Widget
             'duration_hours' => $durationHours,
             'location_name'  => $validated['location_name'] ?? null,
         ]);
+
+        $this->showBpModal = false;
 
         Notification::make()
             ->title('Jadwal BP berhasil ditambahkan')
