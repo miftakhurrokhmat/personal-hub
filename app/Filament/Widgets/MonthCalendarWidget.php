@@ -70,6 +70,41 @@ class MonthCalendarWidget extends Widget
             ->send();
     }
 
+    public function createBpSchedule(array $data): void
+    {
+        $validated = validator($data, [
+            'start_date'    => ['required', 'date'],
+            'end_date'      => ['required', 'date', 'after_or_equal:start_date'],
+            'category'      => ['nullable', 'in:pekerjaan,desa,keluarga,pribadi'],
+            'status'        => ['nullable', 'in:rencana,terlaksana,batal'],
+            'title'         => ['nullable', 'string', 'max:255'],
+            'location_name' => ['nullable', 'string', 'max:255'],
+        ])->validate();
+
+        $start = Carbon::parse($validated['start_date'])->setTime(5, 30, 0);
+        $end = Carbon::parse($validated['end_date'])->setTime(5, 30, 0);
+
+        $durationHours = $end->gt($start)
+            ? round($start->diffInMinutes($end) / 60, 2)
+            : 0.0;
+
+        Schedule::create([
+            'category'       => $validated['category'] ?? 'pribadi',
+            'status'         => $validated['status'] ?? Schedule::STATUS_RENCANA,
+            'title'          => filled($validated['title'] ?? null) ? trim($validated['title']) : 'BP',
+            'start_time'     => $start,
+            'end_time'       => $end,
+            'duration_hours' => $durationHours,
+            'location_name'  => $validated['location_name'] ?? null,
+        ]);
+
+        Notification::make()
+            ->title('Jadwal BP berhasil ditambahkan')
+            ->body("Rentang {$start->format('d M Y')} s/d {$end->format('d M Y')} (05:30 WIB)")
+            ->success()
+            ->send();
+    }
+
     public function toggleCategory(string $category): void
     {
         if (in_array($category, $this->activeCategories, true)) {
