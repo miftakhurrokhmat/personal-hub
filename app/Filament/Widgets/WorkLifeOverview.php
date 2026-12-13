@@ -14,7 +14,7 @@ class WorkLifeOverview extends BaseWidget
 {
     protected static ?int $sort = 2;
 
-    public string $viewMode = 'week'; // 'day' | 'week' | 'month' | 'year'
+    public string $viewMode = 'month'; // 'day' | 'week' | 'month' | 'year'
     public string $currentDate;
 
     public function mount(): void
