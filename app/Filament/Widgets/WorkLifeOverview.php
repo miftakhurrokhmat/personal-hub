@@ -103,7 +103,7 @@ class WorkLifeOverview extends BaseWidget
                     'family'  => 'Keluarga & Istirahat (Hari Ini)',
                 ],
                 [
-                    'village' => 'Belum ada agenda desa hari ini',
+                    'village' => 'Belum ada agenda desa terlaksana hari ini',
                     'family'  => 'Perlu tambah waktu rehat hari ini',
                 ],
             ],
@@ -118,7 +118,7 @@ class WorkLifeOverview extends BaseWidget
                     'family'  => 'Keluarga & Istirahat (Bulan Ini)',
                 ],
                 [
-                    'village' => 'Belum ada agenda desa bulan ini',
+                    'village' => 'Belum ada agenda desa terlaksana bulan ini',
                     'family'  => 'Perlu tambah waktu rehat bulan ini',
                 ],
             ],
@@ -133,7 +133,7 @@ class WorkLifeOverview extends BaseWidget
                     'family'  => 'Keluarga & Istirahat (Tahun Ini)',
                 ],
                 [
-                    'village' => 'Belum ada agenda desa tahun ini',
+                    'village' => 'Belum ada agenda desa terlaksana tahun ini',
                     'family'  => 'Perlu tambah waktu rehat tahun ini',
                 ],
             ],
@@ -148,13 +148,14 @@ class WorkLifeOverview extends BaseWidget
                     'family'  => 'Keluarga & Istirahat (Pekan Ini)',
                 ],
                 [
-                    'village' => 'Belum ada agenda desa pekan ini',
+                    'village' => 'Belum ada agenda desa terlaksana pekan ini',
                     'family'  => 'Perlu tambah waktu rehat',
                 ],
             ],
         };
 
         $schedules = Schedule::query()
+            ->where('status', Schedule::STATUS_TERLAKSANA)
             ->where('start_time', '<=', $periodEnd->copy()->endOfDay())
             ->whereRaw('COALESCE(end_time, start_time) >= ?', [$periodStart->copy()->startOfDay()])
             ->get();
