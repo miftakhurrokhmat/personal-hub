@@ -154,13 +154,24 @@ class ScheduleResource extends Resource
                             ->live()
                             ->label('Kategori Agenda'),
 
+                        Forms\Components\Select::make('status')
+                            ->options([
+                                Schedule::STATUS_RENCANA    => '🗓️ Rencana',
+                                Schedule::STATUS_TERLAKSANA => '✅ Terlaksana',
+                                Schedule::STATUS_BATAL      => '❌ Batal',
+                            ])
+                            ->default(Schedule::STATUS_RENCANA)
+                            ->required()
+                            ->label('Status Kegiatan'),
+
                         Forms\Components\Select::make('project_id')
                             ->relationship('project', 'title')
                             ->searchable()
                             ->preload()
                             ->nullable()
                             ->label('Terkait Proyek / Pekerjaan')
-                            ->visible(fn(Forms\Get $get) => $get('category') === 'pekerjaan'),
+                            ->visible(fn(Forms\Get $get) => $get('category') === 'pekerjaan')
+                            ->columnSpanFull(),
 
                         Forms\Components\TextInput::make('title')
                             ->required()
@@ -231,8 +242,7 @@ class ScheduleResource extends Resource
                     ->sortable(),
                 Tables\Columns\TextColumn::make('title')
                     ->label('Kegiatan')
-                    ->searchable()
-                    ->sortable(),
+                    ->searchable(),
                 Tables\Columns\BadgeColumn::make('category')
                     ->label('Kategori')
                     ->colors([
@@ -241,10 +251,22 @@ class ScheduleResource extends Resource
                         'warning' => 'keluarga',
                         'gray'    => 'pribadi',
                     ]),
+                Tables\Columns\BadgeColumn::make('status')
+                    ->label('Status')
+                    ->formatStateUsing(fn(?string $state): string => match ($state) {
+                        Schedule::STATUS_TERLAKSANA => 'Terlaksana',
+                        Schedule::STATUS_BATAL      => 'Batal',
+                        default                     => 'Rencana',
+                    })
+                    ->colors([
+                        'gray'    => Schedule::STATUS_RENCANA,
+                        'success' => Schedule::STATUS_TERLAKSANA,
+                        'danger'  => Schedule::STATUS_BATAL,
+                    ])
+                    ->sortable(),
                 Tables\Columns\TextColumn::make('location_name')
                     ->label('Tempat')
-                    ->default('-')
-                    ->searchable(),
+                    ->default('-'),
                 Tables\Columns\TextColumn::make('project.title')
                     ->label('Proyek Terkait')
                     ->default('-'),
@@ -258,12 +280,23 @@ class ScheduleResource extends Resource
                         'pribadi'   => 'Pribadi',
                     ])
                     ->label('Filter Kategori'),
+                Tables\Filters\SelectFilter::make('status')
+                    ->options(Schedule::statusOptions())
+                    ->label('Filter Status'),
             ])
             ->actions([
                 Tables\Actions\EditAction::make()
                     ->form(fn(Form $form): array => [
                         Forms\Components\TextInput::make('title')
                             ->label('Nama Kegiatan')
+                            ->required(),
+                        Forms\Components\Select::make('status')
+                            ->label('Status Kegiatan')
+                            ->options([
+                                Schedule::STATUS_RENCANA    => '🗓️ Rencana',
+                                Schedule::STATUS_TERLAKSANA => '✅ Terlaksana',
+                                Schedule::STATUS_BATAL      => '❌ Batal',
+                            ])
                             ->required(),
                         Forms\Components\DateTimePicker::make('start_time')
                             ->label('Waktu Mulai')

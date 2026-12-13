@@ -46,6 +46,7 @@ class MonthCalendarWidget extends Widget
             'start_time'    => ['required', 'date_format:H:i'],
             'end_time'      => ['required', 'date_format:H:i', 'after:start_time'],
             'category'      => ['nullable', 'in:pekerjaan,desa,keluarga,pribadi'],
+            'status'        => ['nullable', 'in:rencana,terlaksana,batal'],
             'location_name' => ['nullable', 'string', 'max:255'],
         ])->validate();
 
@@ -59,6 +60,7 @@ class MonthCalendarWidget extends Widget
             'end_time'       => $end,
             'duration_hours' => $durationHours,
             'category'       => $validated['category'] ?? 'pekerjaan',
+            'status'         => $validated['status'] ?? Schedule::STATUS_RENCANA,
             'location_name'  => $validated['location_name'] ?? null,
         ]);
 
@@ -393,12 +395,15 @@ class MonthCalendarWidget extends Widget
             $calendarMeta = $this->buildCalendarMeta($startYear, $endYear);
 
             $activeDates = [];
+            $statusByDate = [];
             foreach ($schedules as $item) {
+                $st = $item->status ?: Schedule::STATUS_RENCANA;
                 $cursor = Carbon::parse($item->start_time)->startOfDay();
                 $last = ($item->end_time ? Carbon::parse($item->end_time) : $cursor->copy())->startOfDay();
                 while ($cursor->lte($last)) {
                     $ds = $cursor->format('Y-m-d');
                     $activeDates[$ds] = ($activeDates[$ds] ?? 0) + 1;
+                    $statusByDate[$ds][$st] = true;
                     $cursor->addDay();
                 }
             }
@@ -413,12 +418,15 @@ class MonthCalendarWidget extends Widget
                 $cursor = $gStart->copy();
                 while ($cursor->lte($gEnd)) {
                     $ds = $cursor->format('Y-m-d');
+                    $dayStatuses = $statusByDate[$ds] ?? [];
                     $cells[] = [
                         'date'           => $ds,
                         'dayNumber'      => $cursor->day,
                         'isCurrentMonth' => $cursor->month === $m,
                         'isToday'        => $cursor->isToday(),
                         'eventCount'     => $activeDates[$ds] ?? 0,
+                        'hasTerlaksana'  => ! empty($dayStatuses[Schedule::STATUS_TERLAKSANA]),
+                        'hasBatal'       => ! empty($dayStatuses[Schedule::STATUS_BATAL]),
                         'meta'           => $calendarMeta[$ds] ?? null,
                     ];
                     $cursor->addDay();

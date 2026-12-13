@@ -387,6 +387,18 @@
                 border-left: 4px solid #6b7280;
             }
 
+            /* Warna Teks Status di Kalender: Terlaksana = Hijau, Batal = Merah */
+            .cal-status-terlaksana {
+                color: #15803d !important;
+                font-weight: 700 !important;
+            }
+
+            .cal-status-batal {
+                color: #dc2626 !important;
+                font-weight: 700 !important;
+                text-decoration: line-through !important;
+            }
+
             /* Dropdown Google Calendar Switcher */
             .cal-view-dropdown {
                 position: relative;
@@ -572,7 +584,7 @@
             .cal-custom-tooltip {
                 position: fixed;
                 z-index: 9999;
-                width: 305px;
+                width: 310px;
                 max-width: calc(100vw - 24px);
                 background: #111827;
                 color: #f9fafb;
@@ -716,6 +728,21 @@
                 outline: none;
             }
 
+            .cal-mini-num-terlaksana {
+                color: #15803d;
+                font-weight: 700;
+            }
+
+            .cal-mini-num-batal {
+                color: #dc2626;
+                font-weight: 700;
+            }
+
+            .cal-mini-day.today .cal-mini-num-terlaksana,
+            .cal-mini-day.today .cal-mini-num-batal {
+                color: #ffffff;
+            }
+
             .cal-mini-pasaran {
                 font-size: 8px;
                 font-weight: 700;
@@ -742,6 +769,20 @@
                 background: #2563eb;
             }
 
+            .cal-mini-dot-terlaksana {
+                width: 4px;
+                height: 4px;
+                border-radius: 50%;
+                background: #15803d;
+            }
+
+            .cal-mini-dot-batal {
+                width: 4px;
+                height: 4px;
+                border-radius: 50%;
+                background: #dc2626;
+            }
+
             .cal-mini-dot-hijri {
                 width: 4px;
                 height: 4px;
@@ -750,6 +791,8 @@
             }
 
             .cal-mini-day.today .cal-mini-dot,
+            .cal-mini-day.today .cal-mini-dot-terlaksana,
+            .cal-mini-day.today .cal-mini-dot-batal,
             .cal-mini-day.today .cal-mini-dot-hijri {
                 background: #ffffff;
             }
@@ -788,6 +831,18 @@
         default => '',
         };
 
+        $statusClass = fn ($item): string => match ($item->status ?? 'rencana') {
+        'terlaksana' => 'cal-status-terlaksana',
+        'batal' => 'cal-status-batal',
+        default => '',
+        };
+
+        $statusLabel = fn ($item): string => match ($item->status ?? 'rencana') {
+        'terlaksana' => 'Terlaksana',
+        'batal' => 'Batal',
+        default => 'Rencana',
+        };
+
         $formatHours = function ($hours): string {
         return \App\Filament\Widgets\MonthCalendarWidget::formatHoursComma((float) $hours) . ' Jam';
         };
@@ -806,7 +861,7 @@
         return implode(' • ', $parts);
         };
 
-        $buildTooltipData = function ($item, string $timeText, ?string $hoursLabel = null, ?array $meta = null) use ($formatHours, $formatDateMeta): array {
+        $buildTooltipData = function ($item, string $timeText, ?string $hoursLabel = null, ?array $meta = null) use ($formatHours, $formatDateMeta, $statusLabel): array {
         $cat = $item->category ?: 'pribadi';
         $projectTitle = $item->project?->title ?: '-';
         $locationName = $item->location_name ?: '-';
@@ -815,6 +870,7 @@
 
         return [
         'title' => $item->title,
+        'status' => $statusLabel($item),
         'time' => "{$timeText} ({$labelJam})",
         'category' => ucfirst($cat),
         'project' => $projectTitle,
@@ -842,6 +898,7 @@
                     x: 0,
                     y: 0,
                     title: '',
+                    status: '',
                     time: '',
                     calendar: '',
                     category: '',
@@ -865,6 +922,7 @@
                     start_time: '08:00',
                     end_time: '09:00',
                     category: 'pekerjaan',
+                    status: 'rencana',
                     location_name: ''
                 },
                 yToMinutes(clientY) {
@@ -918,6 +976,7 @@
 
                     this.form.title = '';
                     this.form.location_name = '';
+                    this.form.status = 'rencana';
                     this.form.date = this.dragDate;
                     this.form.start_time = this.formatMinutes(this.dragStartMin);
                     this.form.end_time = this.formatMinutes(this.dragEndMin);
@@ -941,8 +1000,8 @@
                 showTip(e, payload) {
                     if (this.isDragging) return;
                     const pad = 14;
-                    const tipW = 305;
-                    const tipH = 155;
+                    const tipW = 310;
+                    const tipH = 170;
                     let x = e.clientX + pad;
                     let y = e.clientY + pad;
 
@@ -963,8 +1022,8 @@
                 moveTip(e) {
                     if (!this.hoverTip.visible || this.isDragging) return;
                     const pad = 14;
-                    const tipW = 305;
-                    const tipH = 155;
+                    const tipW = 310;
+                    const tipH = 170;
                     let x = e.clientX + pad;
                     let y = e.clientY + pad;
 
@@ -1006,6 +1065,7 @@
                 class="cal-custom-tooltip"
                 :style="`left: ${hoverTip.x}px; top: ${hoverTip.y}px;`">
                 <div class="cal-custom-tooltip-row"><strong>• Agenda:</strong> <span x-text="hoverTip.title"></span></div>
+                <div class="cal-custom-tooltip-row"><strong>• Status:</strong> <span x-text="hoverTip.status"></span></div>
                 <div class="cal-custom-tooltip-row"><strong>• Waktu:</strong> <span x-text="hoverTip.time"></span></div>
                 <div class="cal-custom-tooltip-row"><strong>• Kalender:</strong> <span x-text="hoverTip.calendar"></span></div>
                 <div class="cal-custom-tooltip-row"><strong>• Kategori:</strong> <span x-text="hoverTip.category"></span></div>
@@ -1178,18 +1238,19 @@
                             $rangeText = $endStr ? "{$startStr} – {$endStr} WIB" : "{$startStr} WIB";
                             $tipData = $buildTooltipData($item, $rangeText, null, $evMeta);
                             $editUrl = $getEditUrl($item);
+                            $stClass = $statusClass($item);
                             @endphp
                             <a
                                 href="{{ $editUrl }}"
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 style="grid-column: {{ $bar['startCol'] }} / span {{ $bar['spanCols'] }};"
-                                class="cal-span-bar {{ $pillStyle }} {{ $bar['continuesLeft'] ? 'cont-left' : '' }} {{ $bar['continuesRight'] ? 'cont-right' : '' }}"
+                                class="cal-span-bar {{ $pillStyle }} {{ $stClass }} {{ $bar['continuesLeft'] ? 'cont-left' : '' }} {{ $bar['continuesRight'] ? 'cont-right' : '' }}"
                                 @mouseenter="showTip($event, @js($tipData))"
                                 @mousemove="moveTip($event)"
                                 @mouseleave="hideTip()">
                                 <span>{{ $evStartCarbon->format('H:i') }}</span>
-                                <span style="overflow: hidden; text-overflow: ellipsis;">{{ $item->title }}</span>
+                                <span style="overflow: hidden; text-overflow: ellipsis;" class="{{ $stClass }}">{{ $item->title }}</span>
                             </a>
                             @endforeach
                         </div>
@@ -1210,16 +1271,17 @@
                                 $startFormatted = \Carbon\Carbon::parse($item->start_time)->format('H:i');
                                 $tipData = $buildTooltipData($item, "{$startFormatted} WIB", null, $dayData['meta'] ?? null);
                                 $editUrl = $getEditUrl($item);
+                                $stClass = $statusClass($item);
                                 @endphp
                                 <a
                                     href="{{ $editUrl }}"
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    class="cal-event-pill {{ $pillStyle }}"
+                                    class="cal-event-pill {{ $pillStyle }} {{ $stClass }}"
                                     @mouseenter="showTip($event, @js($tipData))"
                                     @mousemove="moveTip($event)"
                                     @mouseleave="hideTip()">
-                                    <strong>{{ $startFormatted }}</strong> {{ $item->title }}
+                                    <strong>{{ $startFormatted }}</strong> <span class="{{ $stClass }}">{{ $item->title }}</span>
                                 </a>
                                 @endforeach
                             </div>
@@ -1291,18 +1353,19 @@
                             $rangeText = $endStr ? "{$startStr} – {$endStr} WIB" : "{$startStr} WIB";
                             $tipData = $buildTooltipData($item, $rangeText, null, $evMeta);
                             $editUrl = $getEditUrl($item);
+                            $stClass = $statusClass($item);
                             @endphp
                             <a
                                 href="{{ $editUrl }}"
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 style="grid-column: {{ $bar['startCol'] }} / span {{ $bar['spanCols'] }};"
-                                class="cal-span-bar {{ $pillStyle }} {{ $bar['continuesLeft'] ? 'cont-left' : '' }} {{ $bar['continuesRight'] ? 'cont-right' : '' }}"
+                                class="cal-span-bar {{ $pillStyle }} {{ $stClass }} {{ $bar['continuesLeft'] ? 'cont-left' : '' }} {{ $bar['continuesRight'] ? 'cont-right' : '' }}"
                                 @mouseenter="showTip($event, @js($tipData))"
                                 @mousemove="moveTip($event)"
                                 @mouseleave="hideTip()">
                                 <span>{{ $evStartCarbon->format('H:i') }}</span>
-                                <span style="overflow: hidden; text-overflow: ellipsis;">{{ $item->title }}</span>
+                                <span style="overflow: hidden; text-overflow: ellipsis;" class="{{ $stClass }}">{{ $item->title }}</span>
                             </a>
                             @endforeach
                         </div>
@@ -1341,6 +1404,7 @@
                 $timeRangeLabel = "{$startFormatted} - {$endFormatted} WIB";
                 $tipData = $buildTooltipData($item, $timeRangeLabel, $block['hours_label'], $wDay['meta'] ?? null);
                 $editUrl = $getEditUrl($item);
+                $stClass = $statusClass($item);
                 @endphp
                 <div
                     class="cal-week-block-wrap"
@@ -1353,12 +1417,12 @@
                         target="_blank"
                         rel="noopener noreferrer"
                         class="cal-week-duration-block {{ $pillStyle }}">
-                        <div class="cal-week-block-title">{{ $startFormatted }} {{ $item->title }}</div>
+                        <div class="cal-week-block-title {{ $stClass }}">{{ $startFormatted }} {{ $item->title }}</div>
                         @if ($heightPx >= 42)
-                        <div class="cal-week-block-meta">{{ $startFormatted }}-{{ $endFormatted }} · {{ $block['hours_label'] }}</div>
+                        <div class="cal-week-block-meta {{ $stClass }}">{{ $startFormatted }}-{{ $endFormatted }} · {{ $block['hours_label'] }}</div>
                         @endif
                         @if ($heightPx >= 64 && !empty($item->location_name))
-                        <div class="cal-week-block-meta">📍 {{ $item->location_name }}</div>
+                        <div class="cal-week-block-meta {{ $stClass }}">📍 {{ $item->location_name }}</div>
                         @endif
                     </a>
                 </div>
@@ -1404,6 +1468,7 @@
                     $startStr = \Carbon\Carbon::parse($item->start_time)->format('d M H:i');
                     $endStr = $item->end_time ? \Carbon\Carbon::parse($item->end_time)->format('d M H:i') : '';
                     $editUrl = $getEditUrl($item);
+                    $stClass = $statusClass($item);
                     @endphp
                     <a
                         href="{{ $editUrl }}"
@@ -1411,12 +1476,12 @@
                         rel="noopener noreferrer"
                         class="cal-day-card {{ $pillStyle }}">
                         <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <strong>{{ $item->title }}</strong>
-                            <span style="font-family: monospace; font-size: 11px;">
+                            <strong class="{{ $stClass }}">{{ $item->title }}</strong>
+                            <span style="font-family: monospace; font-size: 11px;" class="{{ $stClass }}">
                                 {{ $startStr }} – {{ $endStr }} WIB ({{ $formatHours($item->duration_hours) }})
                             </span>
                         </div>
-                        <div style="font-size: 11px; margin-top: 2px; opacity: 0.9;">
+                        <div style="font-size: 11px; margin-top: 2px; opacity: 0.9;" class="{{ $stClass }}">
                             📁 Proyek: {{ $item->project?->title ?: '-' }}
                             · 📍 {{ $item->location_name ?: '-' }}
                         </div>
@@ -1472,6 +1537,7 @@
             $timeRangeLabel = "{$startFormatted} - {$endFormatted} WIB";
             $tipData = $buildTooltipData($item, $timeRangeLabel, $block['hours_label'], $dayMeta ?? null);
             $editUrl = $getEditUrl($item);
+            $stClass = $statusClass($item);
             @endphp
             <div
                 data-event-item
@@ -1487,13 +1553,13 @@
                     class="cal-week-duration-block {{ $pillStyle }}"
                     style="padding: 6px 10px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-                        <strong class="cal-week-block-title">{{ $item->title }}</strong>
-                        <span style="font-family: monospace; font-size: 11px; white-space: nowrap; font-weight: 700;">
+                        <strong class="cal-week-block-title {{ $stClass }}">{{ $item->title }}</strong>
+                        <span style="font-family: monospace; font-size: 11px; white-space: nowrap; font-weight: 700;" class="{{ $stClass }}">
                             {{ $timeRangeLabel }} ({{ $block['hours_label'] }})
                         </span>
                     </div>
                     @if ($heightPx >= 44)
-                    <div class="cal-week-block-meta" style="font-size: 11px;">
+                    <div class="cal-week-block-meta {{ $stClass }}" style="font-size: 11px;">
                         📁 Proyek: {{ $item->project?->title ?: '-' }} · 📍 {{ $item->location_name ?: '-' }}
                     </div>
                     @endif
@@ -1543,11 +1609,22 @@
                     @php
                     $mMeta = $miniCell['meta'] ?? null;
                     $isHijriFirst = (string) ($mMeta['hijri_day'] ?? '') === '1';
+                    $hasTerlaksana = ! empty($miniCell['hasTerlaksana']);
+                    $hasBatal = ! empty($miniCell['hasBatal']);
 
                     $miniClass = 'cal-mini-day';
                     if (! $miniCell['isCurrentMonth']) $miniClass .= ' muted';
                     if ($miniCell['isToday']) $miniClass .= ' today';
                     if ($showHijri && $isHijriFirst && $miniCell['isCurrentMonth']) $miniClass .= ' has-hijri-1';
+
+                    $numColorClass = '';
+                    if ($miniCell['isCurrentMonth']) {
+                    if ($hasBatal && ! $hasTerlaksana) {
+                    $numColorClass = 'cal-mini-num-batal';
+                    } elseif ($hasTerlaksana && ! $hasBatal) {
+                    $numColorClass = 'cal-mini-num-terlaksana';
+                    }
+                    }
 
                     $mMetaText = $formatDateMeta($mMeta);
                     $miniTitle = "{$miniCell['date']}"
@@ -1560,7 +1637,7 @@
                         wire:click="openDay('{{ $miniCell['date'] }}')"
                         title="{{ $miniTitle }}"
                         class="{{ $miniClass }}">
-                        <span style="line-height: 1.05;">{{ $miniCell['dayNumber'] }}</span>
+                        <span style="line-height: 1.05;" class="{{ $numColorClass }}">{{ $miniCell['dayNumber'] }}</span>
 
                         @if ($showJavanese && $miniCell['isCurrentMonth'] && ! empty($mMeta['pasaran']))
                         <span class="cal-mini-pasaran">{{ $pasaranCode($mMeta['pasaran']) }}</span>
@@ -1569,7 +1646,15 @@
                         @if ($miniCell['eventCount'] > 0 || ($showHijri && $isHijriFirst && $miniCell['isCurrentMonth']))
                         <span class="cal-mini-dots">
                             @if ($miniCell['eventCount'] > 0)
+                            @if ($hasTerlaksana)
+                            <span class="cal-mini-dot-terlaksana"></span>
+                            @endif
+                            @if ($hasBatal)
+                            <span class="cal-mini-dot-batal"></span>
+                            @endif
+                            @if (! $hasTerlaksana && ! $hasBatal)
                             <span class="cal-mini-dot"></span>
+                            @endif
                             @endif
                             @if ($showHijri && $isHijriFirst && $miniCell['isCurrentMonth'])
                             <span class="cal-mini-dot-hijri"></span>
@@ -1585,7 +1670,9 @@
 
         <div class="cal-year-legend">
             <span><strong>Pasaran:</strong> L = Legi · P = Pahing · Po = Pon · W = Wage · K = Kliwon</span>
-            <span>• <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#2563eb;"></span> Ada agenda</span>
+            <span>• <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#15803d;"></span> Terlaksana</span>
+            <span>• <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#dc2626;"></span> Batal</span>
+            <span>• <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#2563eb;"></span> Rencana</span>
             <span>• <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#10b981;"></span> / bingkai hijau = Awal bulan Hijriah</span>
         </div>
         @endif
