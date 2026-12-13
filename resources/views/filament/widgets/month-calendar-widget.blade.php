@@ -937,12 +937,15 @@
                 },
                 openBpModal() {
                     this.hideTip();
-                    this.bpForm.start_date = '{{ $currentDate }}';
-                    this.bpForm.end_date = '{{ $currentDate }}';
-                    this.bpForm.category = 'pribadi';
-                    this.bpForm.status = 'rencana';
-                    this.bpForm.title = 'BP';
-                    this.bpForm.location_name = '';
+                    const activeDate = this.$wire?.currentDate || '{{ $currentDate }}';
+                    this.bpForm = {
+                        start_date: activeDate,
+                        end_date: activeDate,
+                        category: 'pribadi',
+                        status: 'rencana',
+                        title: 'BP',
+                        location_name: ''
+                    };
                     this.bpModalOpen = true;
                 },
                 closeBpModal() {
@@ -1116,14 +1119,13 @@
 
                 <div class="cal-controls-group">
                     @if ($viewMode === 'day')
-                    <x-filament::button
+                    <button
                         type="button"
-                        @click="openBpModal()"
-                        size="xs"
-                        color="warning"
-                        icon="heroicon-m-plus">
-                        Add BP
-                    </x-filament::button>
+                        @click.stop="openBpModal()"
+                        style="display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 11px; font-size: 11.5px; font-weight: 700; border-radius: 7px; border: 1px solid #d97706; background: #d97706; color: #ffffff; cursor: pointer; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);">
+                        <span>+</span>
+                        <span>Add BP</span>
+                    </button>
                     @endif
 
                     <x-filament::button wire:click="goToToday" size="xs" color="gray" title="Kembali ke Hari Ini (T)">
@@ -1723,79 +1725,80 @@
 
         @include('filament.widgets.partials.calendar-quick-create-modal')
 
-        {{-- Modal Add BP (05:30 AM) --}}
-        <div
-            x-show="bpModalOpen"
-            x-cloak
-            @keydown.escape.window="closeBpModal()"
-            style="position: fixed; inset: 0; z-index: 10000; background: rgba(17, 24, 39, 0.55); display: flex; align-items: center; justify-content: center; padding: 16px;">
+        <template x-teleport="body">
             <div
-                @click.outside="closeBpModal()"
-                style="width: 100%; max-width: 520px; background: #ffffff; border-radius: 12px; border: 1px solid #e5e7eb; box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25); overflow: hidden;">
-                <div style="padding: 14px 18px; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center; background: #f9fafb;">
-                    <div>
-                        <strong style="font-size: 15px; color: #111827;">Add BP (05:30 AM)</strong>
-                        <div style="font-size: 11.5px; color: #6b7280;">Waktu mulai & selesai otomatis di-set ke 05:30:00</div>
+                x-show="bpModalOpen"
+                x-cloak
+                @keydown.escape.window="closeBpModal()"
+                style="position: fixed; inset: 0; z-index: 99999; background: rgba(17, 24, 39, 0.55); display: flex; align-items: center; justify-content: center; padding: 16px;">
+                <div
+                    @click.outside="closeBpModal()"
+                    style="width: 100%; max-width: 520px; background: #ffffff; border-radius: 12px; border: 1px solid #e5e7eb; box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25); overflow: hidden;">
+                    <div style="padding: 14px 18px; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center; background: #f9fafb;">
+                        <div>
+                            <strong style="font-size: 15px; color: #111827;">Add BP (05:30 AM)</strong>
+                            <div style="font-size: 11.5px; color: #6b7280;">Waktu mulai & selesai otomatis di-set ke 05:30:00</div>
+                        </div>
+                        <button type="button" @click="closeBpModal()" style="font-size: 18px; line-height: 1; color: #6b7280; background: transparent; border: none; cursor: pointer;">✕</button>
                     </div>
-                    <button type="button" @click="closeBpModal()" style="font-size: 18px; line-height: 1; color: #6b7280; background: transparent; border: none; cursor: pointer;">✕</button>
+
+                    <form @submit.prevent="submitBpSchedule()" style="padding: 16px 18px; display: flex; flex-direction: column; gap: 12px;">
+                        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;">
+                            <div>
+                                <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Kategori Agenda *</label>
+                                <select x-model="bpForm.category" required style="width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: 7px 10px; font-size: 13px; color: #111827; background: #fff;">
+                                    <option value="pribadi">☕ Waktu Pribadi / Istirahat / Hobi</option>
+                                    <option value="pekerjaan">💼 Pekerjaan (Kampus / Asesor / IT / Training)</option>
+                                    <option value="desa">🌾 Kegiatan Warga Desa</option>
+                                    <option value="keluarga">👨‍👩‍👧‍👦 Agenda Keluarga</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Status Kegiatan *</label>
+                                <select x-model="bpForm.status" required style="width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: 7px 10px; font-size: 13px; color: #111827; background: #fff;">
+                                    <option value="rencana">🗓️ Rencana</option>
+                                    <option value="terlaksana">✅ Terlaksana</option>
+                                    <option value="batal">❌ Batal</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Nama Kegiatan *</label>
+                            <input type="text" x-model="bpForm.title" required style="width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: 7px 10px; font-size: 13px; color: #111827;">
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;">
+                            <div>
+                                <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Tanggal Awal * (05:30 AM)</label>
+                                <input type="date" x-model="bpForm.start_date" required style="width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: 7px 10px; font-size: 13px; color: #111827;">
+                            </div>
+
+                            <div>
+                                <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Tanggal Akhir * (05:30 AM)</label>
+                                <input type="date" x-model="bpForm.end_date" :min="bpForm.start_date" required style="width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: 7px 10px; font-size: 13px; color: #111827;">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Keterangan Tempat / Link</label>
+                            <input type="text" x-model="bpForm.location_name" placeholder="Opsional" style="width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: 7px 10px; font-size: 13px; color: #111827;">
+                        </div>
+
+                        <div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 6px; border-top: 1px solid #f3f4f6;">
+                            <button type="button" @click="closeBpModal()" style="padding: 7px 14px; font-size: 12.5px; font-weight: 600; border-radius: 8px; border: 1px solid #d1d5db; background: #ffffff; color: #374151; cursor: pointer;">
+                                Batal
+                            </button>
+                            <button type="submit" :disabled="bpSubmitting" style="padding: 7px 14px; font-size: 12.5px; font-weight: 600; border-radius: 8px; border: none; background: #16a34a; color: #ffffff; cursor: pointer;">
+                                <span x-show="!bpSubmitting">Simpan BP</span>
+                                <span x-show="bpSubmitting">Menyimpan...</span>
+                            </button>
+                        </div>
+                    </form>
                 </div>
-
-                <form @submit.prevent="submitBpSchedule()" style="padding: 16px 18px; display: flex; flex-direction: column; gap: 12px;">
-                    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;">
-                        <div>
-                            <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Kategori Agenda *</label>
-                            <select x-model="bpForm.category" required style="width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: 7px 10px; font-size: 13px; color: #111827; background: #fff;">
-                                <option value="pribadi">☕ Waktu Pribadi / Istirahat / Hobi</option>
-                                <option value="pekerjaan">💼 Pekerjaan (Kampus / Asesor / IT / Training)</option>
-                                <option value="desa">🌾 Kegiatan Warga Desa</option>
-                                <option value="keluarga">👨‍👩‍👧‍👦 Agenda Keluarga</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Status Kegiatan *</label>
-                            <select x-model="bpForm.status" required style="width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: 7px 10px; font-size: 13px; color: #111827; background: #fff;">
-                                <option value="rencana">🗓️ Rencana</option>
-                                <option value="terlaksana">✅ Terlaksana</option>
-                                <option value="batal">❌ Batal</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Nama Kegiatan *</label>
-                        <input type="text" x-model="bpForm.title" required style="width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: 7px 10px; font-size: 13px; color: #111827;">
-                    </div>
-
-                    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;">
-                        <div>
-                            <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Tanggal Awal * (05:30 AM)</label>
-                            <input type="date" x-model="bpForm.start_date" required style="width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: 7px 10px; font-size: 13px; color: #111827;">
-                        </div>
-
-                        <div>
-                            <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Tanggal Akhir * (05:30 AM)</label>
-                            <input type="date" x-model="bpForm.end_date" :min="bpForm.start_date" required style="width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: 7px 10px; font-size: 13px; color: #111827;">
-                        </div>
-                    </div>
-
-                    <div>
-                        <label style="display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 4px;">Keterangan Tempat / Link</label>
-                        <input type="text" x-model="bpForm.location_name" placeholder="Opsional" style="width: 100%; border: 1px solid #d1d5db; border-radius: 8px; padding: 7px 10px; font-size: 13px; color: #111827;">
-                    </div>
-
-                    <div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 6px; border-top: 1px solid #f3f4f6;">
-                        <button type="button" @click="closeBpModal()" style="padding: 7px 14px; font-size: 12.5px; font-weight: 600; border-radius: 8px; border: 1px solid #d1d5db; background: #ffffff; color: #374151; cursor: pointer;">
-                            Batal
-                        </button>
-                        <button type="submit" :disabled="bpSubmitting" style="padding: 7px 14px; font-size: 12.5px; font-weight: 600; border-radius: 8px; border: none; background: #16a34a; color: #ffffff; cursor: pointer;">
-                            <span x-show="!bpSubmitting">Simpan BP</span>
-                            <span x-show="bpSubmitting">Menyimpan...</span>
-                        </button>
-                    </div>
-                </form>
             </div>
-        </div>
+        </template>
         </div>
     </x-filament::section>
 </x-filament-widgets::widget>
