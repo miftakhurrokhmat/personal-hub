@@ -222,7 +222,16 @@ class ScheduleResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('start_time')
                     ->dateTime('d M Y H:i')
-                    ->label('Waktu')
+                    ->label('Waktu Mulai')
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('end_time')
+                    ->dateTime('d M Y H:i')
+                    ->label('Waktu Selesai')
+                    ->default('-')
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('title')
+                    ->label('Kegiatan')
+                    ->searchable()
                     ->sortable(),
                 Tables\Columns\BadgeColumn::make('category')
                     ->label('Kategori')
@@ -232,18 +241,10 @@ class ScheduleResource extends Resource
                         'warning' => 'keluarga',
                         'gray'    => 'pribadi',
                     ]),
-                Tables\Columns\TextColumn::make('title')
-                    ->label('Kegiatan')
-                    ->searchable(),
-                Tables\Columns\TextColumn::make('duration_hours')
-                    ->suffix(' Jam')
-                    ->label('Durasi'),
-                Tables\Columns\TextColumn::make('city.name')
-                    ->label('Kota')
-                    ->default('-'),
                 Tables\Columns\TextColumn::make('location_name')
                     ->label('Tempat')
-                    ->default('-'),
+                    ->default('-')
+                    ->searchable(),
                 Tables\Columns\TextColumn::make('project.title')
                     ->label('Proyek Terkait')
                     ->default('-'),
