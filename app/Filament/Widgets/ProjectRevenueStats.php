@@ -4,7 +4,6 @@ namespace App\Filament\Widgets;
 
 use App\Models\Project;
 use Carbon\Carbon;
-use Filament\Support\RawJs;
 use Filament\Widgets\ChartWidget;
 use Livewire\Attributes\On;
 
@@ -87,7 +86,7 @@ class ProjectRevenueStats extends ChartWidget
     {
         $metrics = $this->getRoleMetrics();
 
-        // Pecah label panjang menjadi beberapa baris pendek agar tidak melebar ke samping
+        // Label multi-baris pendek agar sumbu X tidak bertumpuk
         $labels = array_map(function (array $m): array {
             $lines = match ($m['role']) {
                 'dosen_kampus' => ['Dosen /', 'Kampus'],
@@ -148,27 +147,7 @@ class ProjectRevenueStats extends ChartWidget
                     'display' => false,
                 ],
                 'tooltip' => [
-                    'enabled'   => true,
-                    'callbacks' => [
-                        'title' => RawJs::make(<<<'JS'
-                            (items) => {
-                                if (!items.length) return '';
-                                const raw = items[0].label ?? '';
-                                return raw
-                                    .replace(/,\s*/g, ' ')
-                                    .replace(/\s+\/\s+/g, ' / ')
-                                    .replace(/\s+/g, ' ')
-                                    .trim();
-                            }
-                        JS),
-                        'label' => RawJs::make(<<<'JS'
-                            (ctx) => {
-                                const val = Number(ctx.parsed?.y ?? 0);
-                                const formatted = new Intl.NumberFormat('id-ID').format(val);
-                                return ' Pendapatan: Rp ' + formatted;
-                            }
-                        JS),
-                    ],
+                    'enabled' => true,
                 ],
             ],
             'scales'  => [
