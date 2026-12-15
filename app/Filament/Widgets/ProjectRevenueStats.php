@@ -5,60 +5,25 @@ namespace App\Filament\Widgets;
 use App\Models\Project;
 use Carbon\Carbon;
 use Filament\Widgets\ChartWidget;
-use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\On;
 
 class ProjectRevenueStats extends ChartWidget
 {
     protected static ?string $heading = 'Pendapatan per Tipe Pekerjaan';
     protected static ?string $maxHeight = '320px';
 
-    public ?string $filter = null;
+    public string $selectedYear = '';
 
     public function mount(): void
     {
-        $this->filter ??= (string) Carbon::now()->year;
+        $this->selectedYear = (string) Carbon::now()->year;
         parent::mount();
     }
 
-    public function updatedFilter(): void
+    #[On('project-year-filter-updated')]
+    public function syncYearFilter(string $year): void
     {
-        $activeFilter = $this->filter ?? (string) Carbon::now()->year;
-        $this->dispatch('project-year-filter-updated', year: $activeFilter);
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    protected function getFilters(): ?array
-    {
-        $driver = DB::connection()->getDriverName();
-
-        $yearExpression = match ($driver) {
-            'pgsql'  => 'EXTRACT(YEAR FROM start_date)::int',
-            'sqlite' => "CAST(strftime('%Y', start_date) AS INTEGER)",
-            default  => 'YEAR(start_date)',
-        };
-
-        $years = Project::query()
-            ->whereNotNull('start_date')
-            ->selectRaw("DISTINCT {$yearExpression} AS year")
-            ->orderByDesc('year')
-            ->pluck('year')
-            ->filter()
-            ->map(fn($y) => (string) $y)
-            ->all();
-
-        $currentYear = (string) Carbon::now()->year;
-        if (! in_array($currentYear, $years, true)) {
-            array_unshift($years, $currentYear);
-        }
-
-        $options = ['all' => 'Semua Tahun'];
-        foreach ($years as $year) {
-            $options[$year] = "Tahun {$year}";
-        }
-
-        return $options;
+        $this->selectedYear = $year;
     }
 
     /**
@@ -74,11 +39,11 @@ class ProjectRevenueStats extends ChartWidget
             'web_dev'      => 'Software / Web Dev',
         ];
 
-        $activeFilter = $this->filter ?? (string) Carbon::now()->year;
+        $activeFilter = $this->selectedYear !== '' ? $this->selectedYear : (string) Carbon::now()->year;
 
         $query = Project::query();
 
-        if ($activeFilter !== '' && $activeFilter !== 'all') {
+        if ($activeFilter !== 'all') {
             $query->whereYear('start_date', (int) $activeFilter);
         }
 
@@ -121,7 +86,6 @@ class ProjectRevenueStats extends ChartWidget
     {
         $metrics = $this->getRoleMetrics();
 
-        // Label multi-baris agar tegak dan tidak berdempetan
         $labels = array_map(
             fn(array $m) => [$m['label'], "({$m['total_projects']} project)"],
             $metrics
