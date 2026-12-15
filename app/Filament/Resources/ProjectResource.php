@@ -143,10 +143,21 @@ class ProjectResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(function ($query) {
+                return $query
+                    ->leftJoin('clients', 'projects.client_id', '=', 'clients.id')
+                    ->select('projects.*', 'clients.name as client_name');
+            })
             ->columns([
-                Tables\Columns\TextColumn::make('client_id')
-                    ->numeric()
-                    ->sortable(),
+                Tables\Columns\TextColumn::make('client.name')
+                    ->label('Client')
+                    ->placeholder('Tanpa Client')
+                    ->searchable(query: function ($query, string $search) {
+                        return $query->where('clients.name', 'like', "%{$search}%");
+                    })
+                    ->sortable(query: function ($query, string $direction) {
+                        return $query->orderBy('clients.name', $direction);
+                    }),
                 Tables\Columns\TextColumn::make('title')
                     ->searchable(),
                 Tables\Columns\TextColumn::make('role_context'),

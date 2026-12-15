@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\DB;
 class ProjectRevenueStats extends ChartWidget
 {
     protected static ?string $heading = 'Pendapatan & Jumlah Project per Tipe Pekerjaan';
-    protected int | string | array $columnSpan = 'full';
     protected static ?string $maxHeight = '320px';
 
     public ?string $filter = null;
@@ -21,9 +20,13 @@ class ProjectRevenueStats extends ChartWidget
         parent::mount();
     }
 
+    public function updatedFilter(): void
+    {
+        $activeFilter = $this->filter ?? (string) Carbon::now()->year;
+        $this->dispatch('project-year-filter-updated', year: $activeFilter);
+    }
+
     /**
-     * Dropdown filter tahun di pojok kanan atas chart.
-     *
      * @return array<string, string>
      */
     protected function getFilters(): ?array
@@ -59,8 +62,6 @@ class ProjectRevenueStats extends ChartWidget
     }
 
     /**
-     * Menghitung pendapatan (Rupiah) dan jumlah project per role_context.
-     *
      * @return array<int, array<string, mixed>>
      */
     public function getRoleMetrics(): array
@@ -112,12 +113,12 @@ class ProjectRevenueStats extends ChartWidget
         $totalProjects = array_sum(array_column($metrics, 'total_projects'));
 
         $breakdown = collect($metrics)
-            ->map(fn(array $m) => "{$m['label']}: {$m['total_projects']} project")
+            ->map(fn(array $m) => "{$m['label']}: {$m['total_projects']}")
             ->implode(' • ');
 
         $formattedRevenue = 'Rp ' . number_format($totalRevenue, 0, ',', '.');
 
-        return "Total Pendapatan: {$formattedRevenue} ({$totalProjects} Project) — {$breakdown}";
+        return "Total: {$formattedRevenue} ({$totalProjects} Project) — {$breakdown}";
     }
 
     protected function getData(): array
