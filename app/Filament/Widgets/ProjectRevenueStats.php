@@ -4,25 +4,29 @@ namespace App\Filament\Widgets;
 
 use App\Models\Project;
 use Carbon\Carbon;
-use Filament\Widgets\Widget;
+use Filament\Widgets\ChartWidget;
 use Illuminate\Support\Facades\DB;
 
-class ProjectRevenueStats extends Widget
+class ProjectRevenueStats extends ChartWidget
 {
-    protected static string $view = 'filament.widgets.project-revenue-stats';
+    protected static ?string $heading = 'Pendapatan & Jumlah Project per Tipe Pekerjaan';
     protected int | string | array $columnSpan = 'full';
+    protected static ?string $maxHeight = '320px';
 
-    public string $selectedYear = '';
+    public ?string $filter = null;
 
     public function mount(): void
     {
-        $this->selectedYear = (string) Carbon::now()->year;
+        $this->filter ??= (string) Carbon::now()->year;
+        parent::mount();
     }
 
     /**
+     * Dropdown filter tahun di pojok kanan atas chart.
+     *
      * @return array<string, string>
      */
-    public function getAvailableYears(): array
+    protected function getFilters(): ?array
     {
         $driver = DB::connection()->getDriverName();
 
@@ -55,9 +59,11 @@ class ProjectRevenueStats extends Widget
     }
 
     /**
-     * @return array<string, mixed>
+     * Menghitung pendapatan (Rupiah) dan jumlah project per role_context.
+     *
+     * @return array<int, array<string, mixed>>
      */
-    public function getStatsData(): array
+    public function getRoleMetrics(): array
     {
         $roleLabels = [
             'dosen_kampus' => 'Dosen / Kampus',
@@ -67,10 +73,12 @@ class ProjectRevenueStats extends Widget
             'web_dev'      => 'Software / Web Development',
         ];
 
+        $activeFilter = $this->filter ?? (string) Carbon::now()->year;
+
         $query = Project::query();
 
-        if ($this->selectedYear !== '' && $this->selectedYear !== 'all') {
-            $query->whereYear('start_date', (int) $this->selectedYear);
+        if ($activeFilter !== '' && $activeFilter !== 'all') {
+            $query->whereYear('start_date', (int) $activeFilter);
         }
 
         $grouped = $query
@@ -85,7 +93,7 @@ class ProjectRevenueStats extends Widget
             ->filter()
             ->values();
 
-        $items = $allRoles->map(function (string $role) use ($grouped, $roleLabels): array {
+        return $allRoles->map(function (string $role) use ($grouped, $roleLabels): array {
             $row = $grouped->get($role);
 
             return [
@@ -95,16 +103,82 @@ class ProjectRevenueStats extends Widget
                 'total_revenue'  => (float) ($row->total_revenue ?? 0),
             ];
         })->all();
+    }
+
+    public function getDescription(): ?string
+    {
+        $metrics = $this->getRoleMetrics();
+        $totalRevenue = array_sum(array_column($metrics, 'total_revenue'));
+        $totalProjects = array_sum(array_column($metrics, 'total_projects'));
+
+        $breakdown = collect($metrics)
+            ->map(fn(array $m) => "{$m['label']}: {$m['total_projects']} project")
+            ->implode(' • ');
+
+        $formattedRevenue = 'Rp ' . number_format($totalRevenue, 0, ',', '.');
+
+        return "Total Pendapatan: {$formattedRevenue} ({$totalProjects} Project) — {$breakdown}";
+    }
+
+    protected function getData(): array
+    {
+        $metrics = $this->getRoleMetrics();
+
+        $labels = array_map(
+            fn(array $m) => "{$m['label']} ({$m['total_projects']})",
+            $metrics
+        );
+
+        $revenues = array_map(
+            fn(array $m) => $m['total_revenue'],
+            $metrics
+        );
 
         return [
-            'items'          => $items,
-            'grand_revenue'  => array_sum(array_column($items, 'total_revenue')),
-            'grand_projects' => array_sum(array_column($items, 'total_projects')),
+            'datasets' => [
+                [
+                    'label'           => 'Pendapatan (Rp)',
+                    'data'            => $revenues,
+                    'backgroundColor' => [
+                        'rgba(59, 130, 246, 0.75)',
+                        'rgba(245, 158, 11, 0.75)',
+                        'rgba(16, 185, 129, 0.75)',
+                        'rgba(107, 114, 128, 0.75)',
+                        'rgba(139, 92, 246, 0.75)',
+                    ],
+                    'borderColor'     => [
+                        'rgb(59, 130, 246)',
+                        'rgb(245, 158, 11)',
+                        'rgb(16, 185, 129)',
+                        'rgb(107, 114, 128)',
+                        'rgb(139, 92, 246)',
+                    ],
+                    'borderWidth'     => 1,
+                    'borderRadius'    => 6,
+                ],
+            ],
+            'labels'   => $labels,
         ];
     }
 
-    public function formatRupiah(float|int $amount): string
+    protected function getType(): string
     {
-        return 'Rp ' . number_format((float) $amount, 0, ',', '.');
+        return 'bar';
+    }
+
+    protected function getOptions(): array
+    {
+        return [
+            'plugins' => [
+                'legend' => [
+                    'display' => false,
+                ],
+            ],
+            'scales'  => [
+                'y' => [
+                    'beginAtZero' => true,
+                ],
+            ],
+        ];
     }
 }
