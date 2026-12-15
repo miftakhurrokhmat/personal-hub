@@ -32,11 +32,11 @@ class ProjectRevenueStats extends ChartWidget
     public function getRoleMetrics(): array
     {
         $roleLabels = [
-            'dosen_kampus' => 'Dosen - Kampus',
+            'dosen_kampus' => 'Dosen Kampus',
             'asesor'       => 'Asesor LSP',
-            'trainer'      => 'Trainer - Workshop',
+            'trainer'      => 'Trainer Workshop',
             'it_sysadmin'  => 'Remote Sysadmin',
-            'web_dev'      => 'Software - Web Dev',
+            'web_dev'      => 'Software Web Dev',
         ];
 
         $activeFilter = $this->selectedYear !== '' ? $this->selectedYear : (string) Carbon::now()->year;
@@ -88,11 +88,11 @@ class ProjectRevenueStats extends ChartWidget
 
         $labels = array_map(function (array $m): array {
             $lines = match ($m['role']) {
-                'dosen_kampus' => ['Dosen -', 'Kampus'],
+                'dosen_kampus' => ['Dosen', 'Kampus'],
                 'asesor'       => ['Asesor', 'LSP'],
-                'trainer'      => ['Trainer -', 'Workshop'],
+                'trainer'      => ['Trainer', 'Workshop'],
                 'it_sysadmin'  => ['Remote', 'Sysadmin'],
-                'web_dev'      => ['Software -', 'Web Dev'],
+                'web_dev'      => ['Software', 'Web Dev'],
                 default        => [$m['label']],
             };
 
