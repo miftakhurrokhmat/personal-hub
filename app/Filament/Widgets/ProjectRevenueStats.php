@@ -86,10 +86,21 @@ class ProjectRevenueStats extends ChartWidget
     {
         $metrics = $this->getRoleMetrics();
 
-        $labels = array_map(
-            fn(array $m) => [$m['label'], "({$m['total_projects']} project)"],
-            $metrics
-        );
+        // Pecah label panjang menjadi beberapa baris pendek agar tidak melebar ke samping
+        $labels = array_map(function (array $m): array {
+            $lines = match ($m['role']) {
+                'dosen_kampus' => ['Dosen /', 'Kampus'],
+                'asesor'       => ['Asesor', 'LSP'],
+                'trainer'      => ['Trainer /', 'Workshop'],
+                'it_sysadmin'  => ['Remote', 'Sysadmin'],
+                'web_dev'      => ['Software /', 'Web Dev'],
+                default        => [$m['label']],
+            };
+
+            $lines[] = "({$m['total_projects']} project)";
+
+            return $lines;
+        }, $metrics);
 
         $revenues = array_map(
             fn(array $m) => $m['total_revenue'],
@@ -142,8 +153,9 @@ class ProjectRevenueStats extends ChartWidget
                         'maxRotation' => 0,
                         'minRotation' => 0,
                         'autoSkip'    => false,
+                        'padding'     => 4,
                         'font'        => [
-                            'size' => 11,
+                            'size' => 10,
                         ],
                     ],
                 ],
