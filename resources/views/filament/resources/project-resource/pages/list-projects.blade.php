@@ -7,7 +7,7 @@
     @endphp
 
     <div class="flex flex-col gap-y-6">
-        {{-- Filter Tahun di Tengah Atas Chart --}}
+        {{-- Filter Tahun di Tengah Atas --}}
         <div class="flex justify-center">
             <div class="inline-flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-2.5 shadow-sm dark:border-gray-700 dark:bg-gray-900">
                 <label for="projects-year-filter" class="text-xs font-semibold text-gray-700 dark:text-gray-200">
@@ -24,15 +24,7 @@
             </div>
         </div>
 
-        {{-- Header Widgets (Bar Chart & Pie Chart berdampingan) --}}
-        @if ($headerWidgets = $this->getVisibleHeaderWidgets())
-        <x-filament-widgets::widgets
-            :columns="$this->getHeaderWidgetsColumns()"
-            :data="$this->getWidgetData()"
-            :widgets="$headerWidgets" />
-        @endif
-
-        {{-- Tabel Projects --}}
+        {{-- Tabel Projects (Header widgets otomatis dirender oleh layout halaman ListRecords di atas) --}}
         {{ \Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::RESOURCE_PAGES_LIST_RECORDS_TABLE_BEFORE, scopes: $this->getRenderHookScopes()) }}
 
         {{ $this->table }}
