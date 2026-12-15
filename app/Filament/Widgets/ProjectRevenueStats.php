@@ -4,6 +4,7 @@ namespace App\Filament\Widgets;
 
 use App\Models\Project;
 use Carbon\Carbon;
+use Filament\Support\RawJs;
 use Filament\Widgets\ChartWidget;
 use Livewire\Attributes\On;
 
@@ -143,8 +144,31 @@ class ProjectRevenueStats extends ChartWidget
     {
         return [
             'plugins' => [
-                'legend' => [
+                'legend'  => [
                     'display' => false,
+                ],
+                'tooltip' => [
+                    'enabled'   => true,
+                    'callbacks' => [
+                        'title' => RawJs::make(<<<'JS'
+                            (items) => {
+                                if (!items.length) return '';
+                                const raw = items[0].label ?? '';
+                                return raw
+                                    .replace(/,\s*/g, ' ')
+                                    .replace(/\s+\/\s+/g, ' / ')
+                                    .replace(/\s+/g, ' ')
+                                    .trim();
+                            }
+                        JS),
+                        'label' => RawJs::make(<<<'JS'
+                            (ctx) => {
+                                const val = Number(ctx.parsed?.y ?? 0);
+                                const formatted = new Intl.NumberFormat('id-ID').format(val);
+                                return ' Pendapatan: Rp ' + formatted;
+                            }
+                        JS),
+                    ],
                 ],
             ],
             'scales'  => [
