@@ -75,6 +75,7 @@ class ProjectClientPieChart extends ChartWidget
     protected function getData(): array
     {
         $breakdown = $this->getClientBreakdown();
+        $grandTotal = array_sum(array_column($breakdown, 'total_revenue'));
 
         $palette = [
             'rgba(59, 130, 246, 0.85)',
@@ -92,8 +93,13 @@ class ProjectClientPieChart extends ChartWidget
         $colors = [];
 
         foreach ($breakdown as $index => $row) {
-            $labels[] = "{$row['label']} ({$row['total_projects']})";
-            $values[] = $row['total_revenue'];
+            $revenue = (float) $row['total_revenue'];
+            $percentage = $grandTotal > 0
+                ? number_format(($revenue / $grandTotal) * 100, 1, ',', '.')
+                : '0,0';
+
+            $labels[] = "{$row['label']} ({$row['total_projects']}) — {$percentage}%";
+            $values[] = $revenue;
             $colors[] = $palette[$index % count($palette)];
         }
 
@@ -119,8 +125,11 @@ class ProjectClientPieChart extends ChartWidget
     {
         return [
             'plugins' => [
-                'legend' => [
+                'legend'  => [
                     'position' => 'bottom',
+                ],
+                'tooltip' => [
+                    'enabled' => true,
                 ],
             ],
             'scales'  => [
