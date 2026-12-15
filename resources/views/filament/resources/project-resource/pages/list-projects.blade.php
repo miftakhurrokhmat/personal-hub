@@ -4,10 +4,11 @@
     >
     @php
     $years = $this->getAvailableYears();
+    $chartWidgets = $this->getChartWidgets();
     @endphp
 
     <div class="flex flex-col gap-y-6">
-        {{-- Filter Tahun di Tengah Atas --}}
+        {{-- 1. Filter Tahun di Tengah Atas Chart --}}
         <div class="flex justify-center">
             <div class="inline-flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-2.5 shadow-sm dark:border-gray-700 dark:bg-gray-900">
                 <label for="projects-year-filter" class="text-xs font-semibold text-gray-700 dark:text-gray-200">
@@ -24,7 +25,15 @@
             </div>
         </div>
 
-        {{-- Tabel Projects (Header widgets otomatis dirender oleh layout halaman ListRecords di atas) --}}
+        {{-- 2. Bar Chart & Pie Chart Berdampingan di Bawah Filter --}}
+        @if (! empty($chartWidgets))
+        <x-filament-widgets::widgets
+            :columns="$this->getChartWidgetsColumns()"
+            :data="$this->getWidgetData()"
+            :widgets="$chartWidgets" />
+        @endif
+
+        {{-- 3. Tabel Projects --}}
         {{ \Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::RESOURCE_PAGES_LIST_RECORDS_TABLE_BEFORE, scopes: $this->getRenderHookScopes()) }}
 
         {{ $this->table }}

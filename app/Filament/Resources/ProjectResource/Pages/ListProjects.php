@@ -65,14 +65,10 @@ class ListProjects extends ListRecords
         return $options;
     }
 
-    protected function getHeaderActions(): array
-    {
-        return [
-            Actions\CreateAction::make(),
-        ];
-    }
-
-    protected function getHeaderWidgets(): array
+    /**
+     * @return array<int, class-string<\Filament\Widgets\Widget>>
+     */
+    public function getChartWidgets(): array
     {
         return [
             ProjectRevenueStats::class,
@@ -80,11 +76,26 @@ class ListProjects extends ListRecords
         ];
     }
 
-    public function getHeaderWidgetsColumns(): int | string | array
+    /**
+     * @return int|string|array<string, int|string|null>
+     */
+    public function getChartWidgetsColumns(): int | string | array
     {
         return [
             'default' => 1,
             'lg'      => 2,
+        ];
+    }
+
+    protected function getHeaderWidgets(): array
+    {
+        return [];
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Actions\CreateAction::make(),
         ];
     }
 }
