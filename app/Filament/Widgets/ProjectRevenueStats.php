@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 class ProjectRevenueStats extends ChartWidget
 {
-    protected static ?string $heading = 'Pendapatan & Jumlah Project per Tipe Pekerjaan';
+    protected static ?string $heading = 'Pendapatan per Tipe Pekerjaan';
     protected static ?string $maxHeight = '320px';
 
     public ?string $filter = null;
@@ -71,7 +71,7 @@ class ProjectRevenueStats extends ChartWidget
             'asesor'       => 'Asesor LSP',
             'trainer'      => 'Trainer / Workshop',
             'it_sysadmin'  => 'Remote Sysadmin',
-            'web_dev'      => 'Software / Web Development',
+            'web_dev'      => 'Software / Web Dev',
         ];
 
         $activeFilter = $this->filter ?? (string) Carbon::now()->year;
@@ -112,21 +112,18 @@ class ProjectRevenueStats extends ChartWidget
         $totalRevenue = array_sum(array_column($metrics, 'total_revenue'));
         $totalProjects = array_sum(array_column($metrics, 'total_projects'));
 
-        $breakdown = collect($metrics)
-            ->map(fn(array $m) => "{$m['label']}: {$m['total_projects']}")
-            ->implode(' • ');
-
         $formattedRevenue = 'Rp ' . number_format($totalRevenue, 0, ',', '.');
 
-        return "Total: {$formattedRevenue} ({$totalProjects} Project) — {$breakdown}";
+        return "Total: {$formattedRevenue} ({$totalProjects} Project)";
     }
 
     protected function getData(): array
     {
         $metrics = $this->getRoleMetrics();
 
+        // Label multi-baris agar tegak dan tidak berdempetan
         $labels = array_map(
-            fn(array $m) => "{$m['label']} ({$m['total_projects']})",
+            fn(array $m) => [$m['label'], "({$m['total_projects']} project)"],
             $metrics
         );
 
@@ -141,11 +138,11 @@ class ProjectRevenueStats extends ChartWidget
                     'label'           => 'Pendapatan (Rp)',
                     'data'            => $revenues,
                     'backgroundColor' => [
-                        'rgba(59, 130, 246, 0.75)',
-                        'rgba(245, 158, 11, 0.75)',
-                        'rgba(16, 185, 129, 0.75)',
-                        'rgba(107, 114, 128, 0.75)',
-                        'rgba(139, 92, 246, 0.75)',
+                        'rgba(59, 130, 246, 0.8)',
+                        'rgba(245, 158, 11, 0.8)',
+                        'rgba(16, 185, 129, 0.8)',
+                        'rgba(107, 114, 128, 0.8)',
+                        'rgba(139, 92, 246, 0.8)',
                     ],
                     'borderColor'     => [
                         'rgb(59, 130, 246)',
@@ -176,6 +173,16 @@ class ProjectRevenueStats extends ChartWidget
                 ],
             ],
             'scales'  => [
+                'x' => [
+                    'ticks' => [
+                        'maxRotation' => 0,
+                        'minRotation' => 0,
+                        'autoSkip'    => false,
+                        'font'        => [
+                            'size' => 11,
+                        ],
+                    ],
+                ],
                 'y' => [
                     'beginAtZero' => true,
                 ],

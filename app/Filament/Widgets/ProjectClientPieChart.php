@@ -5,7 +5,6 @@ namespace App\Filament\Widgets;
 use App\Models\Project;
 use Carbon\Carbon;
 use Filament\Widgets\ChartWidget;
-use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\On;
 
 class ProjectClientPieChart extends ChartWidget
@@ -122,6 +121,14 @@ class ProjectClientPieChart extends ChartWidget
             'plugins' => [
                 'legend' => [
                     'position' => 'bottom',
+                ],
+            ],
+            'scales'  => [
+                'x' => [
+                    'display' => false,
+                ],
+                'y' => [
+                    'display' => false,
                 ],
             ],
         ];
