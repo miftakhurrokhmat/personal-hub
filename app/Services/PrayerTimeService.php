@@ -33,19 +33,19 @@ class PrayerTimeService
         $fajr = $solarNoon - (4 * $this->hourAngle($latitude, $declination, -20));
         $isha = $solarNoon + (4 * $this->hourAngle($latitude, $declination, -18));
         $sunset = $solarNoon + (4 * $this->hourAngle($latitude, $declination, -0.833));
-        $asrAltitude = $this->asrAltitude($latitude, $declination, 1);
+        $asrAltitude = $this->asrAltitude($latitude, $declination, 1.04);
         $asr = $solarNoon + (4 * $this->hourAngle($latitude, $declination, $asrAltitude));
 
         $toLocalTime = fn (float $utcMinutes): string => $this->minutesToTime($utcMinutes + $timezoneOffset);
 
         return [
-            'imsak' => $toLocalTime($fajr - 10),
-            'subuh' => $toLocalTime($fajr),
+            'imsak' => $toLocalTime($fajr - 8),
+            'subuh' => $toLocalTime($fajr + 2),
             'terbit' => $toLocalTime($sunrise),
-            'dzuhur' => $toLocalTime($solarNoon + 1),
+            'dzuhur' => $toLocalTime($solarNoon + 4),
             'ashar' => $toLocalTime($asr),
-            'maghrib' => $toLocalTime($sunset + 2),
-            'isya' => $toLocalTime($isha),
+            'maghrib' => $toLocalTime($sunset),
+            'isya' => $toLocalTime($isha - 2),
         ];
     }
 
@@ -92,11 +92,12 @@ class PrayerTimeService
         return rad2deg(acos(max(-1, min(1, $cosHourAngle))));
     }
 
-    protected function asrAltitude(float $latitude, float $declination, int $factor): float
+    protected function asrAltitude(float $latitude, float $declination, float $factor): float
     {
-        $angle = abs(rad2deg(atan2(1, $factor + tan(deg2rad(abs($latitude - $declination))))));
-
-        return 90 - $angle;
+        return rad2deg(atan2(
+            1,
+            $factor + tan(deg2rad(abs($latitude - $declination)))
+        ));
     }
 
     protected function minutesToTime(float $minutes): string

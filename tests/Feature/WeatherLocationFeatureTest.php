@@ -336,6 +336,16 @@ class WeatherLocationFeatureTest extends TestCase
             Carbon::create(2026, 12, 18, 12, 0, 0, 'Asia/Jakarta'),
         );
 
+        $this->assertSame([
+            'imsak' => '03:44',
+            'subuh' => '03:54',
+            'terbit' => '05:18',
+            'dzuhur' => '11:39',
+            'ashar' => '15:06',
+            'maghrib' => '17:52',
+            'isya' => '19:07',
+        ], $times);
+
         foreach (['imsak', 'subuh', 'terbit', 'dzuhur', 'ashar', 'maghrib', 'isya'] as $name) {
             $this->assertMatchesRegularExpression('/^\d{2}:\d{2}$/', $times[$name]);
         }
