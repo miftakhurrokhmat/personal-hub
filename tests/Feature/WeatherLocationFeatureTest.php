@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Models\WeatherForecast;
 use App\Models\WeatherLocation;
 use App\Services\BmkgWeatherService;
+use App\Services\PrayerTimeService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -307,6 +308,7 @@ class WeatherLocationFeatureTest extends TestCase
             ->assertDontSee('Lokasi Nonaktif')
             ->assertSee('md:grid-cols-2')
             ->assertSee('Cerah Berawan')
+            ->assertSee('Jadwal Adzan & Sholat')
             ->call('syncNow')
             ->assertSee('Berawan');
 
@@ -318,5 +320,30 @@ class WeatherLocationFeatureTest extends TestCase
             3,
             WeatherForecast::query()->where('weather_location_id', $location->id)->count(),
         );
+    }
+
+    public function test_prayer_times_are_calculated_from_weather_location_coordinates(): void
+    {
+        $location = WeatherLocation::factory()->create([
+            'label' => 'Rumah Margorejo',
+            'latitude' => -7.6609387,
+            'longitude' => 110.3337794,
+            'timezone' => 'Asia/Jakarta',
+        ]);
+
+        $times = app(PrayerTimeService::class)->calculate(
+            $location,
+            Carbon::create(2026, 12, 18, 12, 0, 0, 'Asia/Jakarta'),
+        );
+
+        foreach (['imsak', 'subuh', 'terbit', 'dzuhur', 'ashar', 'maghrib', 'isya'] as $name) {
+            $this->assertMatchesRegularExpression('/^\d{2}:\d{2}$/', $times[$name]);
+        }
+
+        $this->assertTrue(strtotime($times['subuh']) < strtotime($times['terbit']));
+        $this->assertTrue(strtotime($times['terbit']) < strtotime($times['dzuhur']));
+        $this->assertTrue(strtotime($times['dzuhur']) < strtotime($times['ashar']));
+        $this->assertTrue(strtotime($times['ashar']) < strtotime($times['maghrib']));
+        $this->assertTrue(strtotime($times['maghrib']) < strtotime($times['isya']));
     }
 }

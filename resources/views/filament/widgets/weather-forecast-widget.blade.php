@@ -144,6 +144,45 @@
                             </div>
                         @endif
 
+                        <div class="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900/70 dark:bg-emerald-950/30">
+                            <div class="mb-2 flex items-center justify-between gap-2">
+                                <h5 class="text-xs font-bold text-emerald-900 dark:text-emerald-200">
+                                    🕌 Jadwal Adzan &amp; Sholat
+                                </h5>
+                                <span class="text-[10px] text-emerald-700 dark:text-emerald-300">
+                                    {{ $location->area_summary }} · {{ now()->setTimezone($location->timezone ?: 'Asia/Jakarta')->format('d M Y') }}
+                                </span>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                                @php
+                                    $prayerLabels = [
+                                        'subuh' => ['label' => 'Subuh', 'icon' => '🌅'],
+                                        'dzuhur' => ['label' => 'Dzuhur', 'icon' => '☀️'],
+                                        'ashar' => ['label' => 'Ashar', 'icon' => '🌤️'],
+                                        'maghrib' => ['label' => 'Maghrib', 'icon' => '🌇'],
+                                        'isya' => ['label' => 'Isya', 'icon' => '🌙'],
+                                    ];
+                                @endphp
+
+                                @foreach ($prayerLabels as $key => $prayer)
+                                    <div wire:key="prayer-{{ $location->getKey() }}-{{ $key }}" class="rounded-lg bg-white px-2 py-2 text-center shadow-sm dark:bg-gray-900">
+                                        <p class="text-[10px] font-semibold text-gray-500 dark:text-gray-400">
+                                            {{ $prayer['icon'] }} {{ $prayer['label'] }}
+                                        </p>
+                                        <p class="mt-0.5 text-sm font-bold text-gray-900 dark:text-white">
+                                            {{ $weatherData['prayerTimes'][$key] }}
+                                        </p>
+                                    </div>
+                                @endforeach
+                            </div>
+
+                            <p class="mt-2 text-[10px] text-gray-500 dark:text-gray-400">
+                                Imsak {{ $weatherData['prayerTimes']['imsak'] }}
+                                · Terbit {{ $weatherData['prayerTimes']['terbit'] }} WIB
+                            </p>
+                        </div>
+
                         <p class="mt-3 border-t border-gray-100 pt-2 text-[11px] text-gray-500 dark:border-gray-800 dark:text-gray-400">
                             Status sinkron:
                             <strong>{{ $weatherData['isSynced'] ? 'tersinkron' : 'belum tersinkron' }}</strong>

@@ -5,6 +5,7 @@ namespace App\Filament\Widgets;
 use App\Models\WeatherForecast;
 use App\Models\WeatherLocation;
 use App\Services\BmkgWeatherService;
+use App\Services\PrayerTimeService;
 use Carbon\Carbon;
 use Filament\Notifications\Notification;
 use Filament\Widgets\Widget;
@@ -126,6 +127,7 @@ class WeatherForecastWidget extends Widget
             'currentForecast' => $this->getCurrentForecast($location),
             'upcomingForecasts' => $this->getUpcomingForecasts($location, 8),
             'lastSyncedLabel' => $location->last_synced_at?->diffForHumans(),
+            'prayerTimes' => app(PrayerTimeService::class)->calculate($location),
         ]);
 
         return ['locations' => $locations];
