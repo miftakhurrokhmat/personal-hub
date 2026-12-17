@@ -152,6 +152,13 @@ class WeatherLocationResource extends Resource
                             ->nullable()
                             ->maxLength(255),
 
+                        Forms\Components\TextInput::make('muslimpro_url')
+                            ->label('URL Jadwal Sholat Muslim Pro')
+                            ->placeholder('https://app.muslimpro.com/id/prayer-times/indonesia/waktu-sholat-tempel/2000248')
+                            ->url()
+                            ->nullable()
+                            ->helperText('Waktu diambil dari lokasi wilayah yang dipilih dan dicache 12 jam.'),
+
                         Forms\Components\TextInput::make('timezone')
                             ->label('Zona Waktu')
                             ->default('Asia/Jakarta')

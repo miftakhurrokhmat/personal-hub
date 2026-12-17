@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\WeatherLocation;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 
 class PrayerTimeService
 {
@@ -21,6 +23,12 @@ class PrayerTimeService
         $date = ($date ?? Carbon::now($timezone))->copy()->setTimezone($timezone)->startOfDay();
         $latitude = (float) ($location->latitude ?? -7.0);
         $longitude = (float) ($location->longitude ?? 110.0);
+
+        $muslimProTimes = $this->fetchMuslimProTimes($location, $date);
+
+        if ($muslimProTimes !== null) {
+            return $muslimProTimes;
+        }
 
         $solar = $this->solarCoordinates($date->dayOfYear);
         $equationOfTime = $solar['equation_of_time'];
@@ -123,5 +131,75 @@ class PrayerTimeService
         $degrees %= 360;
 
         return $degrees < 0 ? $degrees + 360 : $degrees;
+    }
+
+    /**
+     * @return array{imsak: string, subuh: string, terbit: string, dzuhur: string, ashar: string, maghrib: string, isya: string}|null
+     */
+    protected function fetchMuslimProTimes(WeatherLocation $location, Carbon $date): ?array
+    {
+        $url = trim((string) ($location->muslimpro_url ?? ''));
+
+        if ($url === '') {
+            return null;
+        }
+
+        $dateKey = $date->format('Y-m-d');
+        $cacheKey = 'muslimpro-prayer-times:'.sha1($url).':'.$dateKey;
+
+        return Cache::remember($cacheKey, now()->addHours(12), function () use ($url, $dateKey): ?array {
+            try {
+                $response = Http::timeout(10)
+                    ->withHeaders(['User-Agent' => 'PersonalHub-PrayerTimes'])
+                    ->get($url);
+
+                if (! $response->successful()) {
+                    return null;
+                }
+
+                $html = $response->body();
+
+                if (preg_match_all('/"name":"(Imsak|Fajr|Sunrise|Zuhr|Asr|Maghrib|Isha)","startDate":"([^"]+)"/i', $html, $matches, PREG_SET_ORDER) === false) {
+                    return null;
+                }
+
+                $times = [];
+
+                foreach ($matches as $match) {
+                    $name = strtolower($match[1]);
+                    $startDate = Carbon::parse($match[2]);
+
+                    if ($startDate->format('Y-m-d') !== $dateKey) {
+                        continue;
+                    }
+
+                    $times[$name] = $startDate->format('H:i');
+                }
+
+                if (! isset($times['fajr'], $times['zuhr'], $times['asr'], $times['maghrib'], $times['isha'])) {
+                    return null;
+                }
+
+                return [
+                    'imsak' => $times['imsak'] ?? $this->subtractMinutes($times['fajr'], 10),
+                    'subuh' => $times['fajr'],
+                    'terbit' => $times['sunrise'] ?? $this->subtractMinutes($times['maghrib'], 12 * 60),
+                    'dzuhur' => $times['zuhr'],
+                    'ashar' => $times['asr'],
+                    'maghrib' => $times['maghrib'],
+                    'isya' => $times['isha'],
+                ];
+            } catch (\Throwable) {
+                return null;
+            }
+        });
+    }
+
+    protected function subtractMinutes(string $time, int $minutes): string
+    {
+        [$hour, $minute] = array_map('intval', explode(':', $time));
+        $totalMinutes = max(0, ($hour * 60) + $minute - $minutes);
+
+        return sprintf('%02d:%02d', intdiv($totalMinutes, 60) % 24, $totalMinutes % 60);
     }
 }

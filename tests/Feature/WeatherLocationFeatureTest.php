@@ -356,4 +356,42 @@ class WeatherLocationFeatureTest extends TestCase
         $this->assertTrue(strtotime($times['ashar']) < strtotime($times['maghrib']));
         $this->assertTrue(strtotime($times['maghrib']) < strtotime($times['isya']));
     }
+
+    public function test_prayer_times_are_fetched_from_muslimpro_location_url(): void
+    {
+        $location = WeatherLocation::factory()->create([
+            'muslimpro_url' => 'https://app.muslimpro.com/id/prayer-times/indonesia/waktu-sholat-tempel/2000248',
+        ]);
+
+        Http::fake([
+            '*' => Http::response(<<<'HTML'
+<script type="application/ld+json">
+{"@type":"ItemList","itemListElement":[
+{"@type":"Event","name":"Imsak","startDate":"2026-12-18T03:44:00+07:00"},
+{"@type":"Event","name":"Fajr","startDate":"2026-12-18T03:54:00+07:00"},
+{"@type":"Event","name":"Sunrise","startDate":"2026-12-18T05:14:00+07:00"},
+{"@type":"Event","name":"Zuhr","startDate":"2026-12-18T11:38:00+07:00"},
+{"@type":"Event","name":"Asr","startDate":"2026-12-18T15:05:00+07:00"},
+{"@type":"Event","name":"Maghrib","startDate":"2026-12-18T17:56:00+07:00"},
+{"@type":"Event","name":"Isha","startDate":"2026-12-18T19:12:00+07:00"}
+]}
+</script>
+HTML, 200),
+        ]);
+
+        $times = app(PrayerTimeService::class)->calculate(
+            $location,
+            Carbon::create(2026, 12, 18, 12, 0, 0, 'Asia/Jakarta'),
+        );
+
+        $this->assertSame('03:44', $times['imsak']);
+        $this->assertSame('03:54', $times['subuh']);
+        $this->assertSame('05:14', $times['terbit']);
+        $this->assertSame('11:38', $times['dzuhur']);
+        $this->assertSame('15:05', $times['ashar']);
+        $this->assertSame('17:56', $times['maghrib']);
+        $this->assertSame('19:12', $times['isya']);
+
+        Http::assertSent(fn ($request): bool => str_contains($request->url(), 'waktu-sholat-tempel/2000248'));
+    }
 }
