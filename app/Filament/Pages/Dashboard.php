@@ -7,6 +7,7 @@ use App\Filament\Widgets\FinancialHealthOverview;
 use App\Filament\Widgets\GithubOverviewWidget;
 use App\Filament\Widgets\MonthCalendarWidget;
 use App\Filament\Widgets\PendingInvoicesWidget;
+use App\Filament\Widgets\WeatherForecastWidget;
 use App\Filament\Widgets\WorkLifeOverview;
 use Filament\Pages\Dashboard as BaseDashboard;
 
@@ -48,14 +49,16 @@ class Dashboard extends BaseDashboard
         if ($role === 'warga') {
             return [
                 MonthCalendarWidget::class,
+                WeatherForecastWidget::class,
                 WorkLifeOverview::class,
             ];
         }
 
-        // Jika mode Developer: Tampilkan kalender, ritme kerja, dan ringkasan monitoring GitHub
+        // Jika mode Developer: Tampilkan kalender, cuaca, ritme kerja, dan ringkasan monitoring GitHub
         if ($role === 'developer') {
             return [
                 MonthCalendarWidget::class,
+                WeatherForecastWidget::class,
                 WorkLifeOverview::class,
                 GithubOverviewWidget::class,
             ];
@@ -72,6 +75,7 @@ class Dashboard extends BaseDashboard
 
         return [
             MonthCalendarWidget::class,
+            WeatherForecastWidget::class,
             WorkLifeOverview::class,
         ];
     }

@@ -22,9 +22,10 @@ class DatabaseSeeder extends Seeder
         //     'email' => 'test@example.com',
         // ]);
 
-        // 1. Jalankan Seeder Master 38 Provinsi & 514 Kota/Kabupaten
+        // 1. Jalankan Seeder Master 38 Provinsi & 514 Kota/Kabupaten + Lokasi Cuaca BMKG
         $this->call([
             RegionSeeder::class,
+            WeatherLocationSeeder::class,
         ]);
 
         // 2. Akun Test (opsional, bisa dibiarkan atau dikomentari jika sudah ada filament user)

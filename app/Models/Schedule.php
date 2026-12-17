@@ -8,7 +8,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Schedule extends Model
 {
     public const STATUS_RENCANA = 'rencana';
+
     public const STATUS_TERLAKSANA = 'terlaksana';
+
     public const STATUS_BATAL = 'batal';
 
     protected $guarded = ['id'];
@@ -28,12 +30,17 @@ class Schedule extends Model
         return $this->belongsTo(City::class);
     }
 
+    public function weatherLocation(): BelongsTo
+    {
+        return $this->belongsTo(WeatherLocation::class);
+    }
+
     public static function statusOptions(): array
     {
         return [
-            self::STATUS_RENCANA    => 'Rencana',
+            self::STATUS_RENCANA => 'Rencana',
             self::STATUS_TERLAKSANA => 'Terlaksana',
-            self::STATUS_BATAL      => 'Batal',
+            self::STATUS_BATAL => 'Batal',
         ];
     }
 
@@ -41,8 +48,8 @@ class Schedule extends Model
     {
         return match ($this->status) {
             self::STATUS_TERLAKSANA => 'Terlaksana',
-            self::STATUS_BATAL      => 'Batal',
-            default                 => 'Rencana',
+            self::STATUS_BATAL => 'Batal',
+            default => 'Rencana',
         };
     }
 
@@ -50,8 +57,8 @@ class Schedule extends Model
     {
         return match ($this->status) {
             self::STATUS_TERLAKSANA => '#15803d',
-            self::STATUS_BATAL      => '#dc2626',
-            default                 => null,
+            self::STATUS_BATAL => '#dc2626',
+            default => null,
         };
     }
 }

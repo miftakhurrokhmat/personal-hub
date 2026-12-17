@@ -17,12 +17,15 @@ class ScheduleResource extends Resource
     protected static ?string $model = Schedule::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-calendar-days';
+
     protected static ?string $navigationGroup = 'Aktivitas & Waktu';
+
     protected static ?string $navigationLabel = 'Jadwal & Agenda';
 
     public static function shouldRegisterNavigation(): bool
     {
         $role = session('active_role', 'all');
+
         return in_array($role, ['all', 'warga']);
     }
 
@@ -61,6 +64,7 @@ class ScheduleResource extends Resource
     public static function extractBaseSessionTitle(string $title): string
     {
         $cleaned = preg_replace('/(?:\s*-\s*Pertemuan|\s*-)?\s*ke-\d+$/i', '', trim($title));
+
         return trim((string) $cleaned);
     }
 
@@ -85,9 +89,9 @@ class ScheduleResource extends Resource
         $query = Schedule::query()
             ->where('id', '!=', $record->getKey())
             ->where(function ($q) use ($baseTitle) {
-                $q->where('title', 'like', $baseTitle . ' ke-%')
-                    ->orWhere('title', 'like', $baseTitle . ' - Pertemuan ke-%')
-                    ->orWhere('title', 'like', $baseTitle . '- ke-%');
+                $q->where('title', 'like', $baseTitle.' ke-%')
+                    ->orWhere('title', 'like', $baseTitle.' - Pertemuan ke-%')
+                    ->orWhere('title', 'like', $baseTitle.'- ke-%');
             });
 
         if (! empty($record->project_id)) {
@@ -121,8 +125,8 @@ class ScheduleResource extends Resource
             }
 
             $payload = [
-                'start_time'     => $siblingStart,
-                'end_time'       => $siblingEnd,
+                'start_time' => $siblingStart,
+                'end_time' => $siblingEnd,
                 'duration_hours' => $siblingDuration,
             ];
 
@@ -145,9 +149,9 @@ class ScheduleResource extends Resource
                         Forms\Components\Select::make('category')
                             ->options([
                                 'pekerjaan' => '💼 Pekerjaan (Kampus / Asesor / IT / Training)',
-                                'desa'      => '🌾 Kegiatan Warga Desa (Rapat RT / Sambatan / Sosial)',
-                                'keluarga'  => '👨‍👩‍👧‍👦 Agenda Keluarga',
-                                'pribadi'   => '☕ Waktu Pribadi / Istirahat / Hobi',
+                                'desa' => '🌾 Kegiatan Warga Desa (Rapat RT / Sambatan / Sosial)',
+                                'keluarga' => '👨‍👩‍👧‍👦 Agenda Keluarga',
+                                'pribadi' => '☕ Waktu Pribadi / Istirahat / Hobi',
                             ])
                             ->default('pekerjaan')
                             ->required()
@@ -156,9 +160,9 @@ class ScheduleResource extends Resource
 
                         Forms\Components\Select::make('status')
                             ->options([
-                                Schedule::STATUS_RENCANA    => '🗓️ Rencana',
+                                Schedule::STATUS_RENCANA => '🗓️ Rencana',
                                 Schedule::STATUS_TERLAKSANA => '✅ Terlaksana',
-                                Schedule::STATUS_BATAL      => '❌ Batal',
+                                Schedule::STATUS_BATAL => '❌ Batal',
                             ])
                             ->default(Schedule::STATUS_RENCANA)
                             ->required()
@@ -170,7 +174,7 @@ class ScheduleResource extends Resource
                             ->preload()
                             ->nullable()
                             ->label('Terkait Proyek / Pekerjaan')
-                            ->visible(fn(Forms\Get $get) => $get('category') === 'pekerjaan')
+                            ->visible(fn (Forms\Get $get) => $get('category') === 'pekerjaan')
                             ->columnSpanFull(),
 
                         Forms\Components\TextInput::make('title')
@@ -187,13 +191,13 @@ class ScheduleResource extends Resource
                             ->required()
                             ->default(now())
                             ->live()
-                            ->afterStateUpdated(fn($state, Forms\Get $get, Forms\Set $set) => static::recalculateDuration($get, $set))
+                            ->afterStateUpdated(fn ($state, Forms\Get $get, Forms\Set $set) => static::recalculateDuration($get, $set))
                             ->label('Waktu Mulai'),
                         Forms\Components\DateTimePicker::make('end_time')
                             ->required()
                             ->default(now()->addHour())
                             ->live()
-                            ->afterStateUpdated(fn($state, Forms\Get $get, Forms\Set $set) => static::recalculateDuration($get, $set))
+                            ->afterStateUpdated(fn ($state, Forms\Get $get, Forms\Set $set) => static::recalculateDuration($get, $set))
                             ->label('Waktu Selesai'),
                         Forms\Components\TextInput::make('duration_hours')
                             ->numeric()
@@ -210,6 +214,13 @@ class ScheduleResource extends Resource
                             ->preload()
                             ->nullable()
                             ->label('Kota / Kabupaten Lokasi'),
+                        Forms\Components\Select::make('weather_location_id')
+                            ->relationship('weatherLocation', 'label')
+                            ->searchable()
+                            ->preload()
+                            ->nullable()
+                            ->label('Lokasi Cuaca BMKG (Opsional)')
+                            ->helperText('Menampilkan prakiraan cuaca lokasi ini pada widget dashboard.'),
                         Forms\Components\TextInput::make('location_name')
                             ->nullable()
                             ->maxLength(255)
@@ -220,7 +231,7 @@ class ScheduleResource extends Resource
                             ->label('Terapkan perubahan jam, durasi & tempat ke semua pertemuan di proyek/kelas yang sama')
                             ->helperText('Tanggal tiap pertemuan tetap dipertahankan; aman untuk format lama maupun baru.')
                             ->default(false)
-                            ->visible(fn(?Schedule $record): bool => $record ? static::isGeneratedSessionSchedule($record) : false)
+                            ->visible(fn (?Schedule $record): bool => $record ? static::isGeneratedSessionSchedule($record) : false)
                             ->columnSpanFull(),
                     ])->columns(3),
             ]);
@@ -249,24 +260,28 @@ class ScheduleResource extends Resource
                         'primary' => 'pekerjaan',
                         'success' => 'desa',
                         'warning' => 'keluarga',
-                        'gray'    => 'pribadi',
+                        'gray' => 'pribadi',
                     ]),
                 Tables\Columns\BadgeColumn::make('status')
                     ->label('Status')
-                    ->formatStateUsing(fn(?string $state): string => match ($state) {
+                    ->formatStateUsing(fn (?string $state): string => match ($state) {
                         Schedule::STATUS_TERLAKSANA => 'Terlaksana',
-                        Schedule::STATUS_BATAL      => 'Batal',
-                        default                     => 'Rencana',
+                        Schedule::STATUS_BATAL => 'Batal',
+                        default => 'Rencana',
                     })
                     ->colors([
-                        'gray'    => Schedule::STATUS_RENCANA,
+                        'gray' => Schedule::STATUS_RENCANA,
                         'success' => Schedule::STATUS_TERLAKSANA,
-                        'danger'  => Schedule::STATUS_BATAL,
+                        'danger' => Schedule::STATUS_BATAL,
                     ])
                     ->sortable(),
                 Tables\Columns\TextColumn::make('location_name')
                     ->label('Tempat')
                     ->default('-'),
+                Tables\Columns\TextColumn::make('weatherLocation.label')
+                    ->label('Lokasi Cuaca')
+                    ->default('-')
+                    ->toggleable(isToggledHiddenByDefault: true),
                 Tables\Columns\TextColumn::make('project.title')
                     ->label('Proyek Terkait')
                     ->default('-'),
@@ -275,9 +290,9 @@ class ScheduleResource extends Resource
                 Tables\Filters\SelectFilter::make('category')
                     ->options([
                         'pekerjaan' => 'Pekerjaan',
-                        'desa'      => 'Kegiatan Desa',
-                        'keluarga'  => 'Keluarga',
-                        'pribadi'   => 'Pribadi',
+                        'desa' => 'Kegiatan Desa',
+                        'keluarga' => 'Keluarga',
+                        'pribadi' => 'Pribadi',
                     ])
                     ->label('Filter Kategori'),
                 Tables\Filters\SelectFilter::make('status')
@@ -286,28 +301,28 @@ class ScheduleResource extends Resource
             ])
             ->actions([
                 Tables\Actions\EditAction::make()
-                    ->form(fn(Form $form): array => [
+                    ->form(fn (Form $form): array => [
                         Forms\Components\TextInput::make('title')
                             ->label('Nama Kegiatan')
                             ->required(),
                         Forms\Components\Select::make('status')
                             ->label('Status Kegiatan')
                             ->options([
-                                Schedule::STATUS_RENCANA    => '🗓️ Rencana',
+                                Schedule::STATUS_RENCANA => '🗓️ Rencana',
                                 Schedule::STATUS_TERLAKSANA => '✅ Terlaksana',
-                                Schedule::STATUS_BATAL      => '❌ Batal',
+                                Schedule::STATUS_BATAL => '❌ Batal',
                             ])
                             ->required(),
                         Forms\Components\DateTimePicker::make('start_time')
                             ->label('Waktu Mulai')
                             ->required()
                             ->live()
-                            ->afterStateUpdated(fn($state, Forms\Get $get, Forms\Set $set) => static::recalculateDuration($get, $set)),
+                            ->afterStateUpdated(fn ($state, Forms\Get $get, Forms\Set $set) => static::recalculateDuration($get, $set)),
                         Forms\Components\DateTimePicker::make('end_time')
                             ->label('Waktu Selesai')
                             ->required()
                             ->live()
-                            ->afterStateUpdated(fn($state, Forms\Get $get, Forms\Set $set) => static::recalculateDuration($get, $set)),
+                            ->afterStateUpdated(fn ($state, Forms\Get $get, Forms\Set $set) => static::recalculateDuration($get, $set)),
                         Forms\Components\TextInput::make('duration_hours')
                             ->label('Estimasi Beban Waktu')
                             ->numeric()
@@ -322,7 +337,7 @@ class ScheduleResource extends Resource
                             ->label('Terapkan perubahan jam, durasi & tempat ke semua pertemuan di proyek/kelas yang sama')
                             ->helperText('Tanggal tiap pertemuan tetap dipertahankan; aman untuk format lama maupun baru.')
                             ->default(false)
-                            ->visible(fn(?Schedule $record): bool => $record ? static::isGeneratedSessionSchedule($record) : false),
+                            ->visible(fn (?Schedule $record): bool => $record ? static::isGeneratedSessionSchedule($record) : false),
                     ])
                     ->using(function (Schedule $record, array $data): Schedule {
                         $applyToAll = (bool) ($data['apply_time_to_all_sessions'] ?? false);
@@ -372,9 +387,9 @@ class ScheduleResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index'  => Pages\ListSchedules::route('/'),
+            'index' => Pages\ListSchedules::route('/'),
             'create' => Pages\CreateSchedule::route('/create'),
-            'edit'   => Pages\EditSchedule::route('/{record}/edit'),
+            'edit' => Pages\EditSchedule::route('/{record}/edit'),
         ];
     }
 }

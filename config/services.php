@@ -40,4 +40,8 @@ return [
         'api_url' => env('GITHUB_API_URL', 'https://api.github.com'),
     ],
 
+    'bmkg' => [
+        'api_url' => env('BMKG_API_URL', 'https://api.bmkg.go.id/publik/prakiraan-cuaca'),
+    ],
+
 ];
