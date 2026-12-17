@@ -104,29 +104,40 @@
                         @endif
 
                         @if ($upcomingForecasts->isNotEmpty())
-                            <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                            <div
+                                role="region"
+                                aria-label="Prakiraan cuaca per waktu"
+                                tabindex="0"
+                                class="max-h-80 space-y-2 overflow-y-auto pr-1">
                                 @foreach ($upcomingForecasts as $forecast)
-                                    <div wire:key="weather-forecast-{{ $forecast->getKey() }}" class="rounded-lg border border-gray-200 bg-gray-50 p-2 text-center dark:border-gray-700 dark:bg-gray-800">
-                                        <p class="text-[10px] font-semibold text-gray-500 dark:text-gray-400">
-                                            {{ $forecast->forecast_at->format('d M') }} · {{ $forecast->forecast_at->format('H:i') }} WIB
-                                        </p>
+                                    <div wire:key="weather-forecast-{{ $forecast->getKey() }}" class="flex items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 dark:border-gray-700 dark:bg-gray-800">
+                                        <div class="w-20 shrink-0">
+                                            <p class="text-[10px] font-semibold text-gray-500 dark:text-gray-400">
+                                                {{ $forecast->forecast_at->format('d M') }}
+                                            </p>
+                                            <p class="text-xs font-bold text-gray-700 dark:text-gray-200">
+                                                {{ $forecast->forecast_at->format('H:i') }} WIB
+                                            </p>
+                                        </div>
                                         @if ($forecast->icon_url)
                                             <img
                                                 src="{{ $forecast->icon_url }}"
                                                 alt="{{ $forecast->weather_desc }}"
-                                                class="mx-auto my-1 h-8 w-8 object-contain">
+                                                class="h-9 w-9 shrink-0 object-contain">
                                         @endif
-                                        <p class="text-sm font-bold text-gray-900 dark:text-white">
+                                        <div class="min-w-0 flex-1">
+                                            <p class="truncate text-xs font-semibold text-gray-700 dark:text-gray-200">
+                                                {{ $forecast->weather_desc ?? 'Kondisi cuaca tidak tersedia' }}
+                                            </p>
+                                            <p class="text-[10px] text-gray-500 dark:text-gray-400">
+                                                💧 {{ $forecast->humidity ?? '–' }}%
+                                                @if ($forecast->wind_speed !== null)
+                                                    · 💨 {{ rtrim(rtrim(number_format((float) $forecast->wind_speed, 1, ',', '.'), '0'), ',') }} km/j
+                                                @endif
+                                            </p>
+                                        </div>
+                                        <p class="shrink-0 text-sm font-bold text-gray-900 dark:text-white">
                                             {{ number_format((float) $forecast->temperature, 0, ',', '.') }}°C
-                                        </p>
-                                        <p class="line-clamp-2 text-[10px] text-gray-600 dark:text-gray-300">
-                                            {{ $forecast->weather_desc }}
-                                        </p>
-                                        <p class="text-[10px] text-gray-500 dark:text-gray-400">
-                                            💧 {{ $forecast->humidity ?? '–' }}%
-                                            @if ($forecast->wind_speed !== null)
-                                                · 💨 {{ rtrim(rtrim(number_format((float) $forecast->wind_speed, 1, ',', '.'), '0'), ',') }} km/j
-                                            @endif
                                         </p>
                                     </div>
                                 @endforeach
