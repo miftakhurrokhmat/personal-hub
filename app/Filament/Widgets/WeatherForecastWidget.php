@@ -8,7 +8,8 @@ use App\Services\BmkgWeatherService;
 use Carbon\Carbon;
 use Filament\Notifications\Notification;
 use Filament\Widgets\Widget;
-use Illuminate\Support\Collection;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Log;
 
 class WeatherForecastWidget extends Widget
 {
@@ -20,9 +21,9 @@ class WeatherForecastWidget extends Widget
 
     public function syncNow(): void
     {
-        $location = $this->getLocation();
+        $locations = $this->getLocations();
 
-        if ($location === null) {
+        if ($locations->isEmpty()) {
             Notification::make()
                 ->title('Belum ada lokasi cuaca aktif')
                 ->body('Tambahkan lokasi melalui menu Lokasi Cuaca BMKG.')
@@ -32,34 +33,55 @@ class WeatherForecastWidget extends Widget
             return;
         }
 
-        $synced = app(BmkgWeatherService::class)->syncLocation($location);
+        $successful = 0;
+        $failed = 0;
 
-        if ($synced->sync_status === WeatherLocation::SYNC_SUCCESS) {
-            Notification::make()
-                ->title("Prakiraan cuaca {$synced->label} diperbarui")
-                ->body($synced->getAreaSummaryAttribute())
-                ->success()
-                ->send();
-        } else {
-            Notification::make()
-                ->title("Gagal sinkronisasi cuaca {$synced->label}")
-                ->body((string) $synced->last_sync_error)
-                ->danger()
-                ->send();
+        foreach ($locations as $location) {
+            try {
+                $synced = app(BmkgWeatherService::class)->syncLocation($location);
+                $synced->sync_status === WeatherLocation::SYNC_SUCCESS ? $successful++ : $failed++;
+            } catch (\Throwable $exception) {
+                $failed++;
+                Log::warning('Gagal menyinkronkan prakiraan cuaca.', [
+                    'weather_location_id' => $location->getKey(),
+                    'error' => $exception->getMessage(),
+                ]);
+            }
         }
+
+        $notification = Notification::make()
+            ->title("Sinkronisasi cuaca selesai: {$successful} berhasil, {$failed} gagal")
+            ->body('Lokasi aktif yang ditampilkan di dashboard telah diproses.')
+            ->seconds(6);
+
+        if ($failed > 0) {
+            $notification->warning();
+        } else {
+            $notification->success();
+        }
+
+        $notification->send();
     }
 
     /**
-     * Lokasi utama aktif, atau lokasi aktif pertama berdasarkan urutan.
+     * @return Collection<int, WeatherLocation>
      */
-    public function getLocation(): ?WeatherLocation
+    public function getLocations(): Collection
     {
         return WeatherLocation::query()
             ->where('is_active', true)
             ->orderByDesc('is_primary')
             ->orderBy('sort_order')
             ->orderBy('id')
-            ->first();
+            ->get();
+    }
+
+    /**
+     * Lokasi aktif pertama berdasarkan prioritas tampil.
+     */
+    public function getLocation(): ?WeatherLocation
+    {
+        return $this->getLocations()->first();
     }
 
     /**
@@ -97,15 +119,15 @@ class WeatherForecastWidget extends Widget
 
     protected function getViewData(): array
     {
-        $location = $this->getLocation();
-
-        return [
+        $locations = $this->getLocations()->map(fn (WeatherLocation $location): array => [
             'location' => $location,
-            'areaSummary' => $location?->getAreaSummaryAttribute(),
-            'isSynced' => $location?->sync_status === WeatherLocation::SYNC_SUCCESS,
-            'currentForecast' => $location ? $this->getCurrentForecast($location) : null,
-            'upcomingForecasts' => $location ? $this->getUpcomingForecasts($location, 8) : collect(),
-            'lastSyncedLabel' => $location?->last_synced_at?->diffForHumans(),
-        ];
+            'areaSummary' => $location->getAreaSummaryAttribute(),
+            'isSynced' => $location->sync_status === WeatherLocation::SYNC_SUCCESS,
+            'currentForecast' => $this->getCurrentForecast($location),
+            'upcomingForecasts' => $this->getUpcomingForecasts($location, 8),
+            'lastSyncedLabel' => $location->last_synced_at?->diffForHumans(),
+        ]);
+
+        return ['locations' => $locations];
     }
 }

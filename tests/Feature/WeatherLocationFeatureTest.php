@@ -261,7 +261,7 @@ class WeatherLocationFeatureTest extends TestCase
         $this->assertDatabaseMissing('weather_locations', ['id' => $location->id]);
     }
 
-    public function test_weather_forecast_widget_shows_primary_location_and_syncs(): void
+    public function test_weather_forecast_widget_shows_all_active_locations_side_by_side_and_syncs_them(): void
     {
         $user = User::factory()->create();
         $this->actingAs($user);
@@ -272,6 +272,20 @@ class WeatherLocationFeatureTest extends TestCase
             'adm4_code' => '34.04.14.2006',
             'is_active' => true,
             'is_primary' => true,
+        ]);
+
+        WeatherLocation::factory()->create([
+            'label' => 'Rumah Singopuran',
+            'adm4_code' => '33.11.12.2009',
+            'is_active' => true,
+            'is_primary' => false,
+            'sort_order' => 2,
+        ]);
+
+        WeatherLocation::factory()->create([
+            'label' => 'Lokasi Nonaktif',
+            'adm4_code' => '33.11.12.2010',
+            'is_active' => false,
         ]);
 
         WeatherForecast::create([
@@ -289,6 +303,9 @@ class WeatherLocationFeatureTest extends TestCase
 
         Livewire::test(WeatherForecastWidget::class)
             ->assertSee('Rumah Margorejo')
+            ->assertSee('Rumah Singopuran')
+            ->assertDontSee('Lokasi Nonaktif')
+            ->assertSee('md:grid-cols-2')
             ->assertSee('Cerah Berawan')
             ->call('syncNow')
             ->assertSee('Berawan');

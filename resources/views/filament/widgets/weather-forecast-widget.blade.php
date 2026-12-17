@@ -1,132 +1,151 @@
-@php
-    $forecastCount = is_countable($upcomingForecasts) ? count($upcomingForecasts) : 0;
-@endphp
-
 <x-filament-widgets::widget>
     <x-filament::section>
-        <div class="mb-3 flex flex-wrap items-start justify-between gap-3">
+        <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
             <div>
                 <h3 class="text-base font-bold text-gray-900 dark:text-white">
                     🌤️ Prakiraan Cuaca BMKG
                 </h3>
                 <p class="text-xs text-gray-500 dark:text-gray-400">
-                    @if ($location)
-                        {{ $location->label }} · {{ $areaSummary }}
-                    @else
-                        Belum ada lokasi cuaca aktif.
-                    @endif
+                    Menampilkan semua lokasi cuaca aktif.
                 </p>
             </div>
 
-            <div class="flex items-center gap-2">
-                @if ($location?->bmkg_url)
-                    <a
-                        href="{{ $location->bmkg_url }}"
-                        target="_blank"
-                        rel="noopener"
-                        class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
-                        Buka BMKG
-                    </a>
-                @endif
-
-                <button
-                    type="button"
-                    wire:click="syncNow"
-                    class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
-                    ⟳ Sinkronkan
-                </button>
-            </div>
+            <button
+                type="button"
+                wire:click="syncNow"
+                wire:loading.attr="disabled"
+                wire:target="syncNow"
+                class="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700">
+                <span wire:loading.remove wire:target="syncNow">⟳ Sinkronkan semua</span>
+                <span wire:loading wire:target="syncNow">Menyinkronkan...</span>
+            </button>
         </div>
 
-        @if (! $location)
+        @if ($locations->isEmpty())
             <p class="text-sm text-gray-500 dark:text-gray-400">
-                Tambahkan lokasi melalui menu <strong>Lokasi Cuaca BMKG</strong> lalu tekan <strong>Sinkronkan</strong>.
-            </p>
-        @elseif ($forecastCount === 0)
-            <p class="text-sm text-gray-500 dark:text-gray-400">
-                Belum ada data prakiraan tersimpan. Tekan <strong>Sinkronkan</strong> untuk mengambil data dari BMKG.
+                Belum ada lokasi cuaca aktif. Tambahkan atau aktifkan lokasi melalui menu
+                <strong>Lokasi Cuaca BMKG</strong>.
             </p>
         @else
-            @if ($currentForecast)
-                <div class="mb-3 flex items-center gap-4 rounded-xl border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-800">
-                    @if ($currentForecast->icon_url)
-                        <img
-                            src="{{ $currentForecast->icon_url }}"
-                            alt="{{ $currentForecast->weather_desc }}"
-                            style="width: 56px; height: 56px; object-fit: contain;">
-                    @endif
+            <div class="grid grid-cols-1 items-start gap-4 md:grid-cols-2 2xl:grid-cols-3">
+                @foreach ($locations as $weatherData)
+                    @php
+                        $location = $weatherData['location'];
+                        $currentForecast = $weatherData['currentForecast'];
+                        $upcomingForecasts = $weatherData['upcomingForecasts'];
+                    @endphp
 
-                    <div>
-                        <p class="text-lg font-bold text-gray-900 dark:text-white">
-                            {{ number_format((float) $currentForecast->temperature, 0, ',', '.') }}°C
-                            <span class="ml-2 text-sm font-semibold text-gray-600 dark:text-gray-300">
-                                {{ $currentForecast->weather_desc }}
-                            </span>
-                        </p>
-                        <p class="text-xs text-gray-500 dark:text-gray-400">
-                            {{ $currentForecast->forecast_at->format('d M Y H:i') }} WIB
-                            @if ($currentForecast->humidity !== null)
-                                · 💧 {{ $currentForecast->humidity }}%
+                    <article wire:key="weather-location-{{ $location->getKey() }}" class="h-full rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-900">
+                        <div class="mb-3 flex flex-wrap items-start justify-between gap-2">
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h4 class="text-sm font-bold text-gray-900 dark:text-white">
+                                        {{ $location->label }}
+                                    </h4>
+                                    @if ($location->is_primary)
+                                        <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
+                                            Utama
+                                        </span>
+                                    @endif
+                                </div>
+                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                    {{ $weatherData['areaSummary'] }}
+                                </p>
+                            </div>
+
+                            @if ($location->bmkg_url)
+                                <a
+                                    href="{{ $location->bmkg_url }}"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="shrink-0 rounded-lg border border-gray-300 px-2.5 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">
+                                    Buka BMKG
+                                </a>
                             @endif
-                            @if ($currentForecast->wind_speed !== null)
-                                · 💨 {{ rtrim(rtrim(number_format((float) $currentForecast->wind_speed, 1, ',', '.'), '0'), ',') }} km/jam
-                                @if ($currentForecast->wind_direction)
-                                    ({{ $currentForecast->wind_direction }})
+                        </div>
+
+                        @if ($currentForecast)
+                            <div class="mb-3 flex items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-800">
+                                @if ($currentForecast->icon_url)
+                                    <img
+                                        src="{{ $currentForecast->icon_url }}"
+                                        alt="{{ $currentForecast->weather_desc }}"
+                                        class="h-12 w-12 shrink-0 object-contain">
                                 @endif
-                            @endif
-                            @if ($currentForecast->visibility_text)
-                                · 👁 {{ $currentForecast->visibility_text }}
-                            @endif
-                        </p>
-                    </div>
-                </div>
-            @endif
 
-            <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                @foreach ($upcomingForecasts as $forecast)
-                    <div class="rounded-lg border border-gray-200 bg-white p-2 text-center dark:border-gray-700 dark:bg-gray-900">
-                        <p class="text-[11px] font-semibold text-gray-500 dark:text-gray-400">
-                            {{ $forecast->forecast_at->format('d M Y') }}
-                        </p>
-                        <p class="text-xs font-bold text-gray-700 dark:text-gray-200">
-                            {{ $forecast->forecast_at->format('H:i') }} WIB
-                        </p>
-
-                        @if ($forecast->icon_url)
-                            <img
-                                src="{{ $forecast->icon_url }}"
-                                alt="{{ $forecast->weather_desc }}"
-                                style="width: 40px; height: 40px; object-fit: contain; margin: 4px auto;">
+                                <div class="min-w-0">
+                                    <p class="text-lg font-bold text-gray-900 dark:text-white">
+                                        {{ number_format((float) $currentForecast->temperature, 0, ',', '.') }}°C
+                                    </p>
+                                    <p class="truncate text-sm font-semibold text-gray-700 dark:text-gray-200">
+                                        {{ $currentForecast->weather_desc ?? 'Kondisi cuaca tidak tersedia' }}
+                                    </p>
+                                    <p class="text-[11px] text-gray-500 dark:text-gray-400">
+                                        {{ $currentForecast->forecast_at->format('d M Y H:i') }} WIB
+                                        @if ($currentForecast->humidity !== null)
+                                            · 💧 {{ $currentForecast->humidity }}%
+                                        @endif
+                                        @if ($currentForecast->wind_speed !== null)
+                                            · 💨 {{ rtrim(rtrim(number_format((float) $currentForecast->wind_speed, 1, ',', '.'), '0'), ',') }} km/jam
+                                            @if ($currentForecast->wind_direction)
+                                                ({{ $currentForecast->wind_direction }})
+                                            @endif
+                                        @endif
+                                        @if ($currentForecast->visibility_text)
+                                            · 👁 {{ $currentForecast->visibility_text }}
+                                        @endif
+                                    </p>
+                                </div>
+                            </div>
+                        @else
+                            <p class="mb-3 rounded-xl border border-dashed border-gray-300 p-3 text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">
+                                Belum ada data prakiraan. Tekan <strong>Sinkronkan semua</strong> untuk mengambil data BMKG.
+                            </p>
                         @endif
 
-                        <p class="text-sm font-bold text-gray-900 dark:text-white">
-                            {{ number_format((float) $forecast->temperature, 0, ',', '.') }}°C
-                        </p>
-                        <p class="text-[11px] text-gray-600 dark:text-gray-300">
-                            {{ $forecast->weather_desc }}
-                        </p>
-                        <p class="text-[10px] text-gray-500 dark:text-gray-400">
-                            💧 {{ $forecast->humidity ?? '–' }}%
-                            @if ($forecast->wind_speed !== null)
-                                · 💨 {{ rtrim(rtrim(number_format((float) $forecast->wind_speed, 1, ',', '.'), '0'), ',') }} km/j
+                        @if ($upcomingForecasts->isNotEmpty())
+                            <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                                @foreach ($upcomingForecasts as $forecast)
+                                    <div wire:key="weather-forecast-{{ $forecast->getKey() }}" class="rounded-lg border border-gray-200 bg-gray-50 p-2 text-center dark:border-gray-700 dark:bg-gray-800">
+                                        <p class="text-[10px] font-semibold text-gray-500 dark:text-gray-400">
+                                            {{ $forecast->forecast_at->format('d M') }} · {{ $forecast->forecast_at->format('H:i') }} WIB
+                                        </p>
+                                        @if ($forecast->icon_url)
+                                            <img
+                                                src="{{ $forecast->icon_url }}"
+                                                alt="{{ $forecast->weather_desc }}"
+                                                class="mx-auto my-1 h-8 w-8 object-contain">
+                                        @endif
+                                        <p class="text-sm font-bold text-gray-900 dark:text-white">
+                                            {{ number_format((float) $forecast->temperature, 0, ',', '.') }}°C
+                                        </p>
+                                        <p class="line-clamp-2 text-[10px] text-gray-600 dark:text-gray-300">
+                                            {{ $forecast->weather_desc }}
+                                        </p>
+                                        <p class="text-[10px] text-gray-500 dark:text-gray-400">
+                                            💧 {{ $forecast->humidity ?? '–' }}%
+                                            @if ($forecast->wind_speed !== null)
+                                                · 💨 {{ rtrim(rtrim(number_format((float) $forecast->wind_speed, 1, ',', '.'), '0'), ',') }} km/j
+                                            @endif
+                                        </p>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
+
+                        <p class="mt-3 border-t border-gray-100 pt-2 text-[11px] text-gray-500 dark:border-gray-800 dark:text-gray-400">
+                            Status sinkron:
+                            <strong>{{ $weatherData['isSynced'] ? 'tersinkron' : 'belum tersinkron' }}</strong>
+                            @if ($weatherData['lastSyncedLabel'])
+                                · {{ $weatherData['lastSyncedLabel'] }}
+                            @endif
+                            @if ($location->last_sync_error)
+                                · <span class="text-red-500 dark:text-red-400">{{ $location->last_sync_error }}</span>
                             @endif
                         </p>
-                    </div>
+                    </article>
                 @endforeach
             </div>
-        @endif
-
-        @if ($location)
-            <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
-                Status sinkron:
-                <strong>{{ $isSynced ? 'tersinkron' : 'belum tersinkron' }}</strong>
-                @if ($lastSyncedLabel)
-                    · {{ $lastSyncedLabel }}
-                @endif
-                @if ($location->last_sync_error)
-                    · <span class="text-red-500 dark:text-red-400">{{ $location->last_sync_error }}</span>
-                @endif
-            </p>
         @endif
     </x-filament::section>
 </x-filament-widgets::widget>
