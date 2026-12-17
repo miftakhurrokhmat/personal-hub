@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\WeatherLocation;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Schema;
 
 class WeatherLocationSeeder extends Seeder
 {
@@ -12,6 +13,10 @@ class WeatherLocationSeeder extends Seeder
      */
     public function run(): void
     {
+        Schema::disableForeignKeyConstraints();
+        WeatherLocation::query()->truncate();
+        Schema::enableForeignKeyConstraints();
+
         $locations = [
             [
                 'label' => 'Rumah — Margorejo (Sleman)',

@@ -6,6 +6,7 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
 
 class RegionSeeder extends Seeder
 {
@@ -19,12 +20,19 @@ class RegionSeeder extends Seeder
 
         if (! File::exists($jsonPath)) {
             $this->command->error("File dataset [{$jsonPath}] tidak ditemukan!");
+
             return;
         }
 
         $regions = json_decode(File::get($jsonPath), true);
 
         $this->command->info('Memulai seeding 38 Provinsi & 514 Kabupaten/Kota se-Indonesia...');
+
+        // Reset tabel kota dan provinsi
+        Schema::disableForeignKeyConstraints();
+        DB::table('cities')->truncate();
+        DB::table('provinces')->truncate();
+        Schema::enableForeignKeyConstraints();
 
         DB::transaction(function () use ($regions) {
             $now = now();
