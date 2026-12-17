@@ -2,6 +2,12 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Widgets\CashflowChartWidget;
+use App\Filament\Widgets\FinancialHealthOverview;
+use App\Filament\Widgets\GithubOverviewWidget;
+use App\Filament\Widgets\MonthCalendarWidget;
+use App\Filament\Widgets\PendingInvoicesWidget;
+use App\Filament\Widgets\WorkLifeOverview;
 use Filament\Pages\Dashboard as BaseDashboard;
 
 class Dashboard extends BaseDashboard
@@ -32,32 +38,41 @@ class Dashboard extends BaseDashboard
         // Jika mode Manajer: Widget kalender langsung disembunyikan
         if ($role === 'manajer') {
             return [
-                \App\Filament\Widgets\FinancialHealthOverview::class,
-                \App\Filament\Widgets\CashflowChartWidget::class,
-                \App\Filament\Widgets\PendingInvoicesWidget::class,
+                FinancialHealthOverview::class,
+                CashflowChartWidget::class,
+                PendingInvoicesWidget::class,
             ];
         }
 
-        // Jika mode Warga atau Developer: Widget keuangan disembunyikan total
-        if (in_array($role, ['warga', 'developer'])) {
+        // Jika mode Warga: Widget keuangan disembunyikan total
+        if ($role === 'warga') {
             return [
-                \App\Filament\Widgets\MonthCalendarWidget::class,
-                \App\Filament\Widgets\WorkLifeOverview::class,
+                MonthCalendarWidget::class,
+                WorkLifeOverview::class,
+            ];
+        }
+
+        // Jika mode Developer: Tampilkan kalender, ritme kerja, dan ringkasan monitoring GitHub
+        if ($role === 'developer') {
+            return [
+                MonthCalendarWidget::class,
+                WorkLifeOverview::class,
+                GithubOverviewWidget::class,
             ];
         }
 
         // Jika mode Master (all): Tampilkan sesuai tombol tab yang diklik
         if ($this->activeTab === 'keuangan') {
             return [
-                \App\Filament\Widgets\FinancialHealthOverview::class,
-                \App\Filament\Widgets\CashflowChartWidget::class,
-                \App\Filament\Widgets\PendingInvoicesWidget::class,
+                FinancialHealthOverview::class,
+                CashflowChartWidget::class,
+                PendingInvoicesWidget::class,
             ];
         }
 
         return [
-            \App\Filament\Widgets\MonthCalendarWidget::class,
-            \App\Filament\Widgets\WorkLifeOverview::class,
+            MonthCalendarWidget::class,
+            WorkLifeOverview::class,
         ];
     }
 }

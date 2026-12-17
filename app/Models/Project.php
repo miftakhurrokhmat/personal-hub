@@ -39,4 +39,10 @@ class Project extends Model
     {
         return $this->hasMany(Schedule::class);
     }
+
+    // Relasi ke Repository GitHub
+    public function githubRepositories(): HasMany
+    {
+        return $this->hasMany(GithubRepository::class);
+    }
 }

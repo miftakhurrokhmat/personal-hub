@@ -14,8 +14,8 @@ class Client extends Model
     {
         return [
             'partner_from' => 'date',
-            'latitude'     => 'float',
-            'longitude'    => 'float',
+            'latitude' => 'float',
+            'longitude' => 'float',
         ];
     }
 
@@ -33,5 +33,10 @@ class Client extends Model
     public function accounts(): HasMany
     {
         return $this->hasMany(AppAccount::class);
+    }
+
+    public function githubRepositories(): HasMany
+    {
+        return $this->hasMany(GithubRepository::class);
     }
 }
