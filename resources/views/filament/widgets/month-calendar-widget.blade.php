@@ -1092,6 +1092,16 @@
                     </button>
                     @endif
 
+                    <button
+                        type="button"
+                        wire:click="syncNationalHolidays"
+                        wire:loading.attr="disabled"
+                        wire:target="syncNationalHolidays"
+                        style="display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 11px; font-size: 11.5px; font-weight: 700; border-radius: 7px; border: 1px solid #059669; background: #059669; color: #ffffff; cursor: pointer; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);">
+                        <span wire:loading.remove wire:target="syncNationalHolidays">🏖 Sinkron Hari Libur</span>
+                        <span wire:loading wire:target="syncNationalHolidays">Menyinkronkan...</span>
+                    </button>
+
                     <x-filament::button wire:click="goToToday" size="xs" color="gray" title="Kembali ke Hari Ini (T)">
                         Hari Ini
                     </x-filament::button>
