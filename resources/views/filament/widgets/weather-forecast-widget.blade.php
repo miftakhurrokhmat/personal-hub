@@ -27,7 +27,7 @@
                 <strong>Lokasi Cuaca BMKG</strong>.
             </p>
         @else
-            <div class="grid grid-cols-1 items-start gap-4 md:grid-cols-2 2xl:grid-cols-3">
+            <div class="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 2xl:grid-cols-3">
                 @foreach ($locations as $weatherData)
                     @php
                         $location = $weatherData['location'];
@@ -35,8 +35,8 @@
                         $upcomingForecasts = $weatherData['upcomingForecasts'];
                     @endphp
 
-                    <article wire:key="weather-location-{{ $location->getKey() }}" class="h-full rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-900">
-                        <div class="mb-3 flex flex-wrap items-start justify-between gap-2">
+                    <article wire:key="weather-location-{{ $location->getKey() }}" class="flex h-full min-h-[520px] flex-col rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-900">
+                        <div class="mb-3 min-h-[52px] flex flex-wrap items-start justify-between gap-2">
                             <div>
                                 <div class="flex flex-wrap items-center gap-2">
                                     <h4 class="text-sm font-bold text-gray-900 dark:text-white">
@@ -65,12 +65,12 @@
                         </div>
 
                         @if ($currentForecast)
-                            <div class="mb-3 flex items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-800">
+                            <div class="mb-3 flex h-[132px] items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-800">
                                 @if ($currentForecast->icon_url)
                                     <img
                                         src="{{ $currentForecast->icon_url }}"
                                         alt="{{ $currentForecast->weather_desc }}"
-                                        class="h-12 w-12 shrink-0 object-contain">
+                                        class="h-16 w-16 shrink-0 object-contain">
                                 @endif
 
                                 <div class="min-w-0">
@@ -108,9 +108,9 @@
                                 role="region"
                                 aria-label="Prakiraan cuaca per waktu"
                                 tabindex="0"
-                                class="max-h-80 space-y-2 overflow-y-auto pr-1">
+                                class="h-44 space-y-2 overflow-y-auto pr-1">
                                 @foreach ($upcomingForecasts as $forecast)
-                                    <div wire:key="weather-forecast-{{ $forecast->getKey() }}" class="flex items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 dark:border-gray-700 dark:bg-gray-800">
+                                    <div wire:key="weather-forecast-{{ $forecast->getKey() }}" class="flex h-16 items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 dark:border-gray-700 dark:bg-gray-800">
                                         <div class="w-20 shrink-0">
                                             <p class="text-[10px] font-semibold text-gray-500 dark:text-gray-400">
                                                 {{ $forecast->forecast_at->format('d M') }}
@@ -144,7 +144,7 @@
                             </div>
                         @endif
 
-                        <div class="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900/70 dark:bg-emerald-950/30">
+                        <div class="mt-3 min-h-[168px] rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900/70 dark:bg-emerald-950/30">
                             <div class="mb-2 flex items-center justify-between gap-2">
                                 <h5 class="text-xs font-bold text-emerald-900 dark:text-emerald-200">
                                     🕌 Jadwal Adzan &amp; Sholat
@@ -183,7 +183,7 @@
                             </p>
                         </div>
 
-                        <p class="mt-3 border-t border-gray-100 pt-2 text-[11px] text-gray-500 dark:border-gray-800 dark:text-gray-400">
+                        <p class="mt-auto border-t border-gray-100 pt-3 text-[11px] text-gray-500 dark:border-gray-800 dark:text-gray-400">
                             Status sinkron:
                             <strong>{{ $weatherData['isSynced'] ? 'tersinkron' : 'belum tersinkron' }}</strong>
                             @if ($weatherData['lastSyncedLabel'])
